@@ -1,16 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { usePrefs } from '../context/PrefsContext';
 import Button from '../components/Button';
 import usePayment from '../payment/usePayment';
 import { requestHelp } from '../payment/gateway';
+import { markPurchased } from '../api/reviews';
 import '../styles/payment.css';
 
+// logo = the file name (without the ending) inside  public/logos/  - see the README there
 const MOBILE = [
-  { id: 'AIRTEL_MONEY', label: 'Airtel Money' },
-  { id: 'MTN_MONEY', label: 'MTN Money' },
-  { id: 'ZAMTEL_MONEY', label: 'Zamtel Money' },
+  { id: 'AIRTEL_MONEY', label: 'Airtel Money', logo: 'airtel' },
+  { id: 'MTN_MONEY', label: 'MTN Money', logo: 'mtn' },
+  { id: 'ZAMTEL_MONEY', label: 'Zamtel Money', logo: 'zamtel' },
 ];
+const LOGO_TYPES = ['svg', 'png', 'webp', 'jpg'];
+
+// shows /logos/<name>.svg (or .png, .webp, .jpg). If none exists yet, a plain letter badge shows instead.
+function Logo({ name, label }) {
+  const [tryIndex, setTryIndex] = useState(0);
+  if (tryIndex >= LOGO_TYPES.length) {
+    return <span className="pm-logo fallback" aria-hidden="true">{label[0]}</span>;
+  }
+  return (
+    <span className="pm-logo" aria-hidden="true">
+      <img src={`/logos/${name}.${LOGO_TYPES[tryIndex]}`} alt=""
+           onError={() => setTryIndex((i) => i + 1)} />
+    </span>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <span className="pm-logo fallback" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.25"
+           strokeLinecap="round" strokeLinejoin="round">
+        <rect x="7" y="3.5" width="10" height="17" rx="2" />
+        <path d="M11 17.5h2" />
+      </svg>
+    </span>
+  );
+}
+
+function BankIcon() {
+  return (
+    <span className="pm-logo fallback" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.25"
+           strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3.5 9.5L12 4.5l8.5 5M5.5 10v8M9.5 10v8M14.5 10v8M18.5 10v8M3.5 19.5h17" />
+      </svg>
+    </span>
+  );
+}
 const BANK = 'BANK_PAYMENT';
 
 function Chevron({ open }) {
@@ -39,6 +79,9 @@ export default function Payment() {
   const [holder, setHolder] = useState('');
   const [localError, setLocalError] = useState('');
   const [help, setHelp] = useState({ status: 'idle', error: '' });
+
+  // after a successful payment, remember it so the reviews page lets this visitor write one
+  useEffect(() => { if (paid) markPurchased(); }, [paid]);
 
   const busy = status === 'loading';
   const frozen = busy || paid;                      // nothing can change during or after a payment
@@ -93,11 +136,12 @@ export default function Payment() {
       <div className="pm reveal" style={{ '--i': 3 }} role="group" aria-label="Payment method">
         <button type="button" className="pm-row" aria-expanded={open} aria-controls="mobile-list"
                 disabled={frozen} onClick={() => setOpen(!open)}>
-          <span className="pm-dot" data-on={Boolean(mobile)} />
+          {mobile ? <Logo key={mobile.logo} name={mobile.logo} label={mobile.label} /> : <PhoneIcon />}
           <span className="pm-text">
             Mobile money
             {mobile && <small>{mobile.label}</small>}
           </span>
+          <span className="pm-dot" data-on={Boolean(mobile)} />
           <Chevron open={open} />
         </button>
 
@@ -106,8 +150,9 @@ export default function Payment() {
             {MOBILE.map((m, i) => (
               <button key={m.id} type="button" role="radio" aria-checked={method === m.id}
                       className="opt" style={{ '--i': i }} onClick={() => choose(m.id)}>
+                <Logo name={m.logo} label={m.label} />
+                <span className="opt-label">{m.label}</span>
                 <span className="pm-dot small" data-on={method === m.id} />
-                {m.label}
               </button>
             ))}
           </div>
@@ -115,8 +160,9 @@ export default function Payment() {
 
         <button type="button" className="pm-row" role="radio" aria-checked={isBank}
                 disabled={frozen} onClick={() => { setOpen(false); choose(BANK); }}>
-          <span className="pm-dot" data-on={isBank} />
+          <BankIcon />
           <span className="pm-text">Bank payment</span>
+          <span className="pm-dot" data-on={isBank} />
         </button>
       </div>
 
@@ -152,6 +198,10 @@ export default function Payment() {
                 onClick={() => navigate(paid ? '/' : '/cart')}>
           {paid ? 'Continue shopping' : 'Back to cart'}
         </Button>
+
+        {paid && (
+          <Button variant="tertiary" onClick={() => navigate('/reviews')}>Write a review</Button>
+        )}
 
         <Button variant="tertiary" status={help.status} error={help.error} locked={busy} onClick={needHelp}>
           Need help?

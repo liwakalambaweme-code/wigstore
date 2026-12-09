@@ -1,0 +1,15 @@
+.social { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.social-link {
+  display: grid; place-items: center; min-width: var(--tap); min-height: var(--tap); padding: 0 0.4rem;
+  border-radius: 999px; color: var(--text); text-decoration: none;
+  transition: scale var(--dur-press) var(--ease-out), background-color var(--dur-move) var(--ease-in-out);
+}
+.social-link:active { scale: 0.95; }
+@media (hover: hover) { .social-link:hover { background: color-mix(in srgb, var(--text) 8%, transparent); } }
+
+/* the logo's shape, filled with the text colour: black in light mode, white in dark mode */
+.social-mark {
+  width: 1.5rem; height: 1.5rem; background-color: currentColor;
+  -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat;
+}
+.social-text { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 0.4rem; }

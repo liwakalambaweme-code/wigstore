@@ -2,10 +2,11 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { useCart } from '../context/CartContext';
-import { CONTACT, STORE_NAME } from '../config';
+import { STORE_NAME } from '../config';
 import Icon from './Icon';
 import Knob from './Knob';
 import Popover from './Popover';
+import SocialLinks from './SocialLinks';
 
 const CURRENCIES = [
   { value: 'USD', label: 'USD' },
@@ -68,9 +69,8 @@ export default function Layout() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-          <a href={CONTACT.instagram} target="_blank" rel="noreferrer">Instagram</a>
-          <a href={CONTACT.tiktok} target="_blank" rel="noreferrer">TikTok</a>
+          <SocialLinks />
+          <Link to="/reviews">Reviews</Link>
         </div>
       </footer>
     </div>

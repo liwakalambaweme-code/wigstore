@@ -1,16 +1,18 @@
-# React + Vite
+Put the official logo files in this folder, named exactly like this:
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+  Payment page (shown in colour, on the left of each option):
+      airtel.svg     mtn.svg     zamtel.svg
 
-Currently, two official plugins are available:
+  Footer (shown in ONE colour: black on light pages, white on dark pages):
+      instagram.svg  tiktok.svg  whatsapp.svg
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Each name can end in .svg (best), .png or .webp. For .png use one at least 128 px wide.
 
-## React Compiler
+Get them from each company's own brand or press page, or the material they give you
+(Airtel, MTN and Zamtel as a merchant; Instagram, TikTok and WhatsApp brand resource pages).
+Use their files unchanged.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+For the footer, download the plain symbol on a TRANSPARENT background (a "glyph" or
+"icon" version). A logo that comes with a solid background turns into a solid square.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Until a file is here, the page shows a plain letter badge (payment) or the name (footer).
