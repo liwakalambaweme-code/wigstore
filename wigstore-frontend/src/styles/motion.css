@@ -1,0 +1,117 @@
+/* ---------- press: every button shrinks to 96% ---------- */
+button, .btn, .nav a, .press {
+  transition: scale var(--dur-press) var(--ease-out), color 200ms ease,
+              background-color 200ms ease, border-color 200ms ease;
+}
+button:active:not(:disabled), .btn:active:not(:disabled), .nav a:active, .press:active { scale: 0.96; }
+
+/* ---------- entrances: ease-out, staggered by --i ---------- */
+.reveal {
+  animation: reveal-up var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+@keyframes reveal-up { from { opacity: 0; translate: 0 0.75rem; } }
+@keyframes row-in    { from { opacity: 0; translate: 0 0.5rem; } }
+
+/* ---------- wig cards: mask reveal, then details settle in order ---------- */
+.wig-photo-wrap {
+  animation: mask-up var(--dur-image) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.wig-photo {
+  animation: image-settle var(--dur-image) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.wig-info > * {
+  animation: reveal-up var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc((var(--i, 0) + var(--d, 1)) * var(--stagger) + var(--dur-image) * 0.4);
+}
+.wig-info > :nth-child(2) { --d: 2; }
+.wig-info > :nth-child(3) { --d: 3; }
+.wig-info > :nth-child(4) { --d: 4; }
+@keyframes mask-up      { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes image-settle { from { scale: 1.08; } }
+
+/* ---------- popover: grows out of its trigger, shrinks back into it ---------- */
+.pop-panel[data-state="open"]    { animation: pop-in  var(--dur-menu-in)  var(--ease-out) backwards; }
+.pop-panel[data-state="closing"] { animation: pop-out var(--dur-menu-out) var(--ease-in)  forwards; pointer-events: none; }
+.pop-panel[data-state="open"] .pop-row {
+  animation: row-in var(--dur-row) var(--ease-out) backwards;
+  animation-delay: calc(var(--dur-menu-in) * 0.15 + var(--i, 0) * var(--stagger));
+}
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.95; clip-path: circle(0px at var(--ox, 100%) var(--oy, 0px)); }
+  to   { opacity: 1; scale: 1;    clip-path: circle(220% at var(--ox, 100%) var(--oy, 0px)); }
+}
+@keyframes pop-out {
+  from { opacity: 1; scale: 1;    clip-path: circle(220% at var(--ox, 100%) var(--oy, 0px)); }
+  to   { opacity: 0; scale: 0.95; clip-path: circle(0px at var(--ox, 100%) var(--oy, 0px)); }
+}
+
+/* ---------- knob: travels with ease in-out (stretch is done in Knob.jsx) ---------- */
+.knob-thumb { transition: translate var(--dur-move) var(--ease-in-out); }
+.knob-opt {
+  transition: scale var(--dur-press) var(--ease-out),
+              color calc(var(--dur-move) * 0.5) var(--ease-in-out);
+}
+
+/* ---------- collapsible region (filters): slow in, 20% faster out ---------- */
+.collapse {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-menu-out) var(--ease-in);
+}
+.collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  transition-duration: var(--dur-menu-in);
+  transition-timing-function: var(--ease-out);
+}
+.collapse > * { overflow: hidden; min-height: 0; }
+.collapse[data-open="true"] .field {
+  animation: row-in var(--dur-row) var(--ease-out) backwards;
+  animation-delay: calc(var(--dur-menu-in) * 0.15 + var(--i, 0) * var(--stagger));
+}
+.filter-toggle .chev { transition: rotate var(--dur-menu-out) var(--ease-in-out); }
+.filter-toggle[aria-expanded="true"] .chev { rotate: 180deg; transition-duration: var(--dur-menu-in); }
+
+/* ---------- success pulse ---------- */
+.pulse { animation: pulse var(--dur-pulse) var(--ease-out); }
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--text) 35%, transparent); scale: 1; }
+  40%  { scale: 1.06; }
+  100% { box-shadow: 0 0 0 0.9rem transparent; scale: 1; }
+}
+
+/* ---------- theme change: the circle mask itself is animated in motion.js ---------- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* ---------- people who ask their phone for less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* ---------- selectable boxes: shrink to 95%, the freed 5% gets an outside shadow (no borders) ---------- */
+.selectable {
+  box-shadow: 0 0 0 0 transparent;
+  transition: scale calc(var(--dur-enter) * var(--exit)) var(--ease-in),
+              box-shadow calc(var(--dur-enter) * var(--exit)) var(--ease-in);
+}
+.selectable[data-focus="true"],
+.selectable:active {
+  scale: 0.95;
+  box-shadow: 0 1rem 2rem -0.25rem var(--lift);
+  transition-duration: var(--dur-enter);
+  transition-timing-function: var(--ease-out);
+}
+@media (hover: hover) {
+  .selectable:hover {
+    scale: 0.95;
+    box-shadow: 0 1rem 2rem -0.25rem var(--lift);
+    transition-duration: var(--dur-enter);
+    transition-timing-function: var(--ease-out);
+  }
+}

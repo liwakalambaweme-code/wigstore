@@ -1,0 +1,29 @@
+import { Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import Soon from './components/Soon';
+import Shop from './pages/Shop';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import Wishlist from './pages/Wishlist';
+import Account from './pages/Account';
+import Payment from './pages/Payment';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Shop />} />
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="wishlist" element={<Wishlist />} />
+        <Route path="cart" element={<Cart />} />
+        <Route path="checkout" element={<Checkout />} />
+        <Route path="pay" element={<Payment />} />
+        <Route path="account" element={<Account />} />
+        <Route path="*" element={<Soon title="Page not found" />} />
+      </Route>
+    </Routes>
+  );
+}

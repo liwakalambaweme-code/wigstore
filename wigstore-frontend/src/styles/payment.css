@@ -1,0 +1,155 @@
+/* ====================== buttons ====================== */
+.pbtn-wrap { display: grid; }
+
+.pbtn {
+  position: relative; display: grid; place-items: center;
+  width: 100%; min-height: var(--tap); padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius);
+  font: inherit; font-size: var(--text-sm); font-weight: 500;
+  letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale var(--dur-press) var(--ease-out),
+              opacity var(--dur-move) var(--ease-in-out),
+              background-color var(--dur-move) var(--ease-in-out);
+}
+.pbtn > * { grid-area: 1 / 1; }
+.pbtn:active:not([aria-disabled="true"]) { scale: 0.95; }          /* the press */
+.pbtn:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* 1. primary: black, white words, a fine light edge */
+.pbtn.primary {
+  background: var(--accent); color: var(--accent-text);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.18), rgb(0 0 0 / 0.14)),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.55)),
+    0 8px 16px -8px rgb(0 0 0 / 0.45);
+}
+/* 2. secondary: black words on white, black border */
+.pbtn.secondary { background: var(--bg); color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+/* 3. everything else: faint background, no outline, a soft shadow */
+.pbtn.tertiary {
+  background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text);
+  box-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.10), rgb(0 0 0 / 0.60)),
+              0 8px 14px -10px light-dark(rgb(0 0 0 / 0.30), rgb(0 0 0 / 0.90));
+}
+@media (hover: hover) {
+  .pbtn.tertiary:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--text) 9%, transparent); }
+}
+
+/* label <-> icon swap: the width never changes */
+.pbtn-label { transition: opacity var(--dur-move) var(--ease-in-out), scale var(--dur-move) var(--ease-in-out); }
+.pbtn[data-status="loading"] .pbtn-label,
+.pbtn[data-status="success"] .pbtn-label { opacity: 0; scale: 0.8; }
+
+.pbtn-icon { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; pointer-events: none; }
+.pbtn-icon > svg {
+  grid-area: 1 / 1; width: 100%; height: 100%; opacity: 0; scale: 0.6;
+  transition: opacity var(--dur-move) var(--ease-out), scale var(--dur-move) var(--ease-out);
+}
+.pbtn[data-status="loading"] .pbtn-spinner { opacity: 1; scale: 1; animation: pbtn-spin 0.8s linear infinite; }
+@keyframes pbtn-spin { to { rotate: 360deg; } }
+
+.pbtn-check path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 380ms var(--ease-out) 120ms; }
+.pbtn[data-status="success"] .pbtn-check { opacity: 1; scale: 1; }
+.pbtn[data-status="success"] .pbtn-check path { stroke-dashoffset: 0; }
+.pbtn[data-status="success"] { animation: pbtn-pulse var(--dur-pulse) var(--ease-out); }
+@keyframes pbtn-pulse {
+  from { outline: 0 solid color-mix(in srgb, var(--text) 35%, transparent); outline-offset: 0; }
+  to   { outline: 0.7rem solid transparent; outline-offset: 0.2rem; }
+}
+
+/* locked while working: same colours, dimmed */
+.pbtn[data-status="loading"] { opacity: 0.6; cursor: progress; }
+.pbtn[data-locked="true"]:not([data-status="loading"]):not([data-status="success"]) { opacity: 0.5; cursor: not-allowed; }
+.pbtn[data-status="success"] { cursor: default; }
+
+/* error words, right under the button */
+.pbtn-error {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows calc(var(--dur-enter) * var(--exit)) var(--ease-in),
+              opacity calc(var(--dur-enter) * var(--exit)) var(--ease-in);
+}
+.pbtn-error[data-open="true"] {
+  grid-template-rows: 1fr; opacity: 1;
+  transition-duration: var(--dur-enter); transition-timing-function: var(--ease-out);
+}
+.pbtn-error > div { overflow: hidden; min-height: 0; }
+.pbtn-error p { margin: 0; padding-top: var(--space-2); color: var(--danger); font-size: var(--text-sm); }
+
+/* ====================== payment page ====================== */
+.pay { max-width: 30rem; margin-inline: auto; display: grid; gap: var(--space-3); }
+.pay h1 { margin: 0; }
+.pay-summary {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: var(--space-3); background: var(--surface); border-radius: var(--radius); font-size: var(--text-lg);
+}
+
+.pm { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.pm-row {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 3.5rem;
+  padding: 0 var(--space-3); border: 0; background: transparent; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.pm-row + .dd, .dd + .pm-row { border-top: 1px solid var(--border); }
+.pm-row:disabled { cursor: not-allowed; opacity: 0.6; }
+.pm-text { flex: 1; display: grid; gap: 0.1rem; }
+.pm-text small { color: var(--muted); font-size: var(--text-sm); }
+@media (hover: hover) { .pm-row:hover:not(:disabled), .opt:hover { background: color-mix(in srgb, var(--text) 5%, transparent); } }
+
+.pm-dot {
+  flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  border: 1.5px solid var(--muted); display: grid; place-items: center;
+  transition: border-color var(--dur-move) var(--ease-in-out);
+}
+.pm-dot::after {
+  content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--text);
+  scale: 0; transition: scale var(--dur-move) var(--ease-in-out);
+}
+.pm-dot[data-on="true"] { border-color: var(--text); }
+.pm-dot[data-on="true"]::after { scale: 1; }
+.pm-dot.small { width: 1rem; height: 1rem; }
+.pm-dot.small::after { width: 0.5rem; height: 0.5rem; }
+
+.pm-chev { transition: rotate var(--dur-move) var(--ease-in-out); }
+.pm-chev[data-open="true"] { rotate: 180deg; }
+
+/* the list grows out of the "Mobile money" row, and shrinks back into it (exit 20% shorter) */
+.dd {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-menu-out) var(--ease-in);
+}
+.dd[data-open="true"] { grid-template-rows: 1fr; transition-duration: var(--dur-menu-in); transition-timing-function: var(--ease-out); }
+.dd-inner {
+  overflow: hidden; min-height: 0; transform-origin: top center;
+  opacity: 0; scale: 0.95;
+  transition: opacity var(--dur-menu-out) var(--ease-in), scale var(--dur-menu-out) var(--ease-in);
+}
+.dd[data-open="true"] .dd-inner { opacity: 1; scale: 1; transition-duration: var(--dur-menu-in); transition-timing-function: var(--ease-out); }
+.opt {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--tap);
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 0.15rem); border: 0; background: transparent;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.dd[data-open="true"] .opt {
+  animation: opt-in var(--dur-row) var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * var(--stagger));
+}
+@keyframes opt-in { from { opacity: 0; translate: 0 -0.4rem; } }
+
+/* details appear once a method is chosen */
+.pay-fields { display: grid; grid-template-rows: 0fr; transition: grid-template-rows calc(var(--dur-enter) * var(--exit)) var(--ease-in); }
+.pay-fields[data-open="true"] { grid-template-rows: 1fr; transition-duration: var(--dur-enter); transition-timing-function: var(--ease-out); }
+.pay-fields > div { overflow: hidden; min-height: 0; }
+.pay-fields .form { padding: 0.2rem 0.2rem var(--space-1); }
+.pay-fields input[readonly] { opacity: 0.7; }
+
+.pay-actions { display: grid; gap: var(--space-2); }
+.pay-done { margin: 0; text-align: center; color: var(--muted); font-size: var(--text-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pbtn, .pbtn-label, .pbtn-icon > svg, .pbtn-error, .dd, .dd-inner, .pm-chev, .pm-dot, .pm-dot::after, .pay-fields {
+    transition-duration: 1ms;
+  }
+  .dd[data-open="true"] .opt { animation: none; }
+}

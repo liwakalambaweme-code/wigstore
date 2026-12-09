@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { usePrefs } from '../context/PrefsContext';
+import Button from '../components/Button';
+import usePayment from '../payment/usePayment';
+import { requestHelp } from '../payment/gateway';
+import '../styles/payment.css';
+
+const MOBILE = [
+  { id: 'AIRTEL_MONEY', label: 'Airtel Money' },
+  { id: 'MTN_MONEY', label: 'MTN Money' },
+  { id: 'ZAMTEL_MONEY', label: 'Zamtel Money' },
+];
+const BANK = 'BANK_PAYMENT';
+
+function Chevron({ open }) {
+  return (
+    <svg className="pm-chev" data-open={open} viewBox="0 0 24 24" width="20" height="20" fill="none"
+         stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6.5 9.5l5.5 5.5 5.5-5.5" />
+    </svg>
+  );
+}
+
+export default function Payment() {
+  const { money } = usePrefs();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // later the cart will hand these over; for now the page works on its own
+  const totalUsd = location.state?.totalUsd ?? 130;
+  const orderId = location.state?.orderId ?? 'demo';
+
+  const { status, error, pay, paid } = usePayment({ orderId, amount: totalUsd });
+
+  const [open, setOpen] = useState(false);          // the mobile money list
+  const [method, setMethod] = useState('');
+  const [account, setAccount] = useState('');       // mobile money number, or bank account number
+  const [holder, setHolder] = useState('');
+  const [localError, setLocalError] = useState('');
+  const [help, setHelp] = useState({ status: 'idle', error: '' });
+
+  const busy = status === 'loading';
+  const frozen = busy || paid;                      // nothing can change during or after a payment
+  const isBank = method === BANK;
+  const mobile = MOBILE.find((m) => m.id === method);
+
+  function choose(id) {
+    if (frozen) return;
+    setMethod(id);
+    setOpen(false);
+    setLocalError('');
+  }
+
+  function submit() {
+    // quick checks first, so a typo never starts a payment
+    const digits = account.replace(/\D/g, '');
+    if (!method) return setLocalError('Error: choose how you want to pay.');
+    if (digits.length < 9) {
+      return setLocalError(isBank
+        ? 'Error: invalid details. Enter your account number.'
+        : 'Error: invalid details. Enter a valid mobile money number.');
+    }
+    if (isBank && !holder.trim()) return setLocalError('Error: invalid details. Enter the account holder name.');
+    setLocalError('');
+    pay({ method, account, holder });
+  }
+
+  async function needHelp() {
+    setHelp({ status: 'loading', error: '' });
+    try {
+      await requestHelp();
+      setHelp({ status: 'success', error: '' });
+      setTimeout(() => setHelp({ status: 'idle', error: '' }), 2200);
+    } catch {
+      setHelp({ status: 'error', error: 'Error: bad connection. Try again.' });
+    }
+  }
+
+  const primaryError = localError || (status === 'error' ? error : '');
+
+  return (
+    <section className="pay">
+      <p className="eyebrow reveal">Payment</p>
+      <h1 className="reveal" style={{ '--i': 1 }}>Pay for your order</h1>
+
+      <div className="pay-summary reveal" style={{ '--i': 2 }}>
+        <span>Total</span>
+        <strong>{money(totalUsd)}</strong>
+      </div>
+
+      {/* ---- how to pay ---- */}
+      <div className="pm reveal" style={{ '--i': 3 }} role="group" aria-label="Payment method">
+        <button type="button" className="pm-row" aria-expanded={open} aria-controls="mobile-list"
+                disabled={frozen} onClick={() => setOpen(!open)}>
+          <span className="pm-dot" data-on={Boolean(mobile)} />
+          <span className="pm-text">
+            Mobile money
+            {mobile && <small>{mobile.label}</small>}
+          </span>
+          <Chevron open={open} />
+        </button>
+
+        <div id="mobile-list" className="dd" data-open={open}>
+          <div className="dd-inner" role="radiogroup" aria-label="Mobile money" inert={!open}>
+            {MOBILE.map((m, i) => (
+              <button key={m.id} type="button" role="radio" aria-checked={method === m.id}
+                      className="opt" style={{ '--i': i }} onClick={() => choose(m.id)}>
+                <span className="pm-dot small" data-on={method === m.id} />
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button type="button" className="pm-row" role="radio" aria-checked={isBank}
+                disabled={frozen} onClick={() => { setOpen(false); choose(BANK); }}>
+          <span className="pm-dot" data-on={isBank} />
+          <span className="pm-text">Bank payment</span>
+        </button>
+      </div>
+
+      {/* ---- details for the chosen method ---- */}
+      <div className="pay-fields" data-open={Boolean(method)}>
+        <div inert={!method}>
+          <div className="form">
+            {isBank && (
+              <div className="field">
+                <label htmlFor="holder">Account holder</label>
+                <input id="holder" autoComplete="name" value={holder} readOnly={frozen}
+                       onChange={(e) => { setHolder(e.target.value); setLocalError(''); }} />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="account">{isBank ? 'Account number' : `${mobile?.label ?? 'Mobile money'} number`}</label>
+              <input id="account" type="tel" inputMode="numeric" autoComplete="tel" readOnly={frozen}
+                     value={account} onChange={(e) => { setAccount(e.target.value); setLocalError(''); }} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ---- buttons ---- */}
+      <div className="pay-actions">
+        <Button variant="primary" status={status} error={primaryError} onClick={submit} locked={frozen}>
+          Pay {money(totalUsd)}
+        </Button>
+
+        {paid && <p className="pay-done" role="status">Payment received. Thank you!</p>}
+
+        <Button variant="secondary" locked={busy}
+                onClick={() => navigate(paid ? '/' : '/cart')}>
+          {paid ? 'Continue shopping' : 'Back to cart'}
+        </Button>
+
+        <Button variant="tertiary" status={help.status} error={help.error} locked={busy} onClick={needHelp}>
+          Need help?
+        </Button>
+      </div>
+    </section>
+  );
+}

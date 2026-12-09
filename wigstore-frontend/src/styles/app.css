@@ -1,0 +1,170 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0; min-height: 100dvh;
+  background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--text-base); font-weight: 300; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; }
+h1, h2, h3 { margin: 0 0 var(--space-2); font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+a { color: inherit; text-underline-offset: 0.25em; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eyebrow {
+  margin: 0 0 var(--space-1); color: var(--muted);
+  font-size: var(--text-sm); text-transform: uppercase; letter-spacing: var(--tracking);
+}
+
+/* ---------- shell ---------- */
+.app { min-height: 100dvh; display: flex; flex-direction: column; position: relative; isolation: isolate; }
+.header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: var(--content-max); margin-inline: auto;
+  padding: var(--space-1) var(--gutter);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+}
+.brand {
+  font-weight: 400; font-size: var(--text-sm);
+  letter-spacing: 0.34em; text-transform: uppercase; text-decoration: none;
+}
+main {
+  flex: 1; width: 100%; max-width: var(--content-max); margin-inline: auto;
+  padding: var(--space-3) var(--gutter) var(--space-4);
+}
+.footer {
+  background: var(--bg);
+  border-top: 1px solid var(--border); color: var(--muted); font-size: var(--text-sm);
+  padding: var(--space-3) var(--gutter) calc(var(--nav-h) + var(--space-3) + env(safe-area-inset-bottom));
+}
+.footer-inner {
+  max-width: var(--content-max); margin-inline: auto;
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3);
+}
+
+/* ---------- navigation: bottom tab bar on phones ---------- */
+.nav {
+  position: fixed; inset: auto 0 0 0; z-index: 20; display: flex;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav a {
+  position: relative; flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+  min-height: var(--nav-h);
+  font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+}
+.nav a.active { color: var(--text); }
+.nav svg { width: 1.5rem; height: 1.5rem; }
+
+/* the one breakpoint: nav moves to the top */
+@media (min-width: 48em) {
+  .nav { position: static; border: 0; padding: 0; background: transparent; backdrop-filter: none; gap: var(--space-1); }
+  .nav a { flex: none; flex-direction: row; gap: 0.5rem; min-height: var(--tap); padding-inline: var(--space-2); font-size: var(--text-sm); }
+  .nav svg { width: 1.25rem; height: 1.25rem; }
+  .footer { padding-bottom: var(--space-3); }
+}
+
+/* ---------- controls ---------- */
+.icon-btn {
+  display: inline-grid; place-items: center; width: var(--tap); height: var(--tap);
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: var(--tap); padding: 0 var(--space-3);
+  border: 1px solid var(--accent); border-radius: var(--radius);
+  background: var(--accent); color: var(--accent-text);
+  font: inherit; font-size: var(--text-sm); font-weight: 500;
+  letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+}
+.btn.secondary { background: transparent; color: var(--text); border-color: var(--text); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+input, select {
+  width: 100%; min-height: var(--tap); padding: 0 var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg); color: var(--text);
+  font: inherit;               /* 16px or more, so iPhones don't zoom in */
+}
+input[type="checkbox"] { width: 1.25rem; min-height: 1.25rem; accent-color: var(--text); }
+.field { display: flex; flex-direction: column; gap: var(--space-1); }
+.field label { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.form { display: grid; gap: var(--space-3); }
+.error { color: var(--danger); margin: 0; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+.form-panel { max-width: 28rem; margin-inline: auto; }
+
+/* ---------- knob (segmented switch) ---------- */
+.knob {
+  position: relative; display: inline-grid; grid-template-columns: repeat(var(--n), 1fr);
+  padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+}
+.knob-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 999px; background: var(--text);
+  translate: calc(var(--i) * 100%) 0;
+}
+.knob-opt {
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  min-width: 2.75rem; min-height: 2.25rem; padding: 0 0.85rem;
+  border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  font: inherit; font-size: var(--text-sm); letter-spacing: 0.08em; cursor: pointer;
+}
+.knob-opt[aria-checked="true"] { color: var(--bg); }
+
+/* ---------- popover ---------- */
+.pop { position: relative; }
+.pop-panel {
+  position: absolute; top: calc(100% + 0.5rem); z-index: 30;
+  min-width: 18rem; max-width: calc(100vw - 2 * var(--gutter));
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 1.5rem 3rem -1.25rem rgb(0 0 0 / 0.4);
+  transform-origin: var(--ox, 100%) var(--oy, 0px);
+}
+.pop-panel[data-align="right"] { right: 0; }
+.pop-panel[data-align="left"]  { left: 0; }
+.pop-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+.pop-row + .pop-row { border-top: 1px solid var(--border); }
+.pop-label { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: var(--tracking); color: var(--muted); }
+
+/* ---------- filters ---------- */
+.filters { margin-bottom: var(--space-3); background: var(--surface); border-radius: var(--radius); padding: 0 var(--space-3); }
+.filter-toggle {
+  display: inline-flex; align-items: center; gap: 0.6rem; min-height: var(--tap);
+  padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer;
+  font: inherit; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: var(--tracking);
+}
+.filter-grid {
+  display: grid; gap: var(--space-2); margin: var(--space-2) 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.filter-actions { display: flex; gap: var(--space-2); padding-bottom: var(--space-1); }
+
+/* ---------- wig grid: as many columns as fit, no breakpoints ---------- */
+.wig-grid {
+  display: grid; gap: var(--space-3) var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
+}
+/* an opaque box: no border, no transparency, so the hair only shows in the gaps */
+.wig-card { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.wig-photo-wrap { aspect-ratio: 4 / 5; overflow: hidden; background: var(--border); }
+.wig-photo { width: 100%; height: 100%; object-fit: cover; }
+.wig-photo.empty { display: grid; place-items: center; color: var(--muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: var(--tracking); }
+.wig-info { display: grid; gap: 0.15rem; padding: var(--space-2) var(--space-2) var(--space-3); }
+.wig-name { margin: 0; font-size: var(--text-base); font-weight: 400; letter-spacing: 0; }
+.wig-price { font-weight: 300; }
+.wig-meta { color: var(--muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.1em; }
+

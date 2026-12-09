@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+
+  /* colour: white and black */
+  --bg:          light-dark(#ffffff, #0a0a0a);
+  --surface:     light-dark(#f5f5f4, #141414);
+  --text:        light-dark(#0a0a0a, #f5f5f4);
+  --muted:       light-dark(#6e6e6e, #8c8c8c);
+  --border:      light-dark(#e4e4e2, #262626);
+  --accent:      light-dark(#0a0a0a, #f5f5f4);
+  --accent-text: light-dark(#ffffff, #0a0a0a);
+  --danger:      light-dark(#b3261e, #ff8a80);
+  --hair:        light-dark(rgb(10 10 10 / 0.09), rgb(245 245 244 / 0.09));   /* the strands in the background */
+  --lift:        light-dark(rgb(0 0 0 / 0.30), rgb(0 0 0 / 0.80));            /* outside shadow colour */
+
+  /* fluid type */
+  --text-sm:   clamp(0.75rem, 0.73rem + 0.1vw, 0.82rem);
+  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --text-lg:   clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  --text-xl:   clamp(1.8rem, 1.4rem + 2vw, 3.2rem);
+  --tracking:  0.14em;
+
+  /* fluid spacing */
+  --space-1: clamp(0.25rem, 0.2rem + 0.25vw, 0.4rem);
+  --space-2: clamp(0.5rem, 0.4rem + 0.5vw, 0.8rem);
+  --space-3: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  --space-4: clamp(1.5rem, 1.1rem + 2vw, 3rem);
+
+  /* layout */
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --content-max: 75rem;
+  --card-min: clamp(9.5rem, 20vw, 14rem);
+  --tap: 2.75rem;
+  --radius: 0.25rem;
+  --nav-h: 3.75rem;
+
+  /* motion: easing */
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);   /* entrances */
+  --ease-in:     cubic-bezier(0.64, 0, 0.78, 0);   /* exits */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);   /* movement across the screen */
+
+  /* motion: durations. Entrances first, then every exit is 20% shorter */
+  --exit: 0.8;
+  --dur-press: 120ms;
+  --dur-enter: 450ms;
+  --dur-row: 320ms;
+  --dur-move: 360ms;
+  --dur-image: 700ms;
+  --dur-pulse: 600ms;
+  --dur-pop-in: 280ms;
+  --dur-menu-in: 420ms;
+  --dur-sheet-in: 550ms;
+  --dur-pop-out:   calc(var(--dur-pop-in) * var(--exit));
+  --dur-menu-out:  calc(var(--dur-menu-in) * var(--exit));
+  --dur-sheet-out: calc(var(--dur-sheet-in) * var(--exit));
+  --stagger: 30ms;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
