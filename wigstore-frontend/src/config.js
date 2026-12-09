@@ -1,4 +1,4 @@
-export const STORE_NAME = 'Wig Store';
+export const STORE_NAME = 'LACE ATELIER';
 
 export const CONTACT = {
   email: 'hello@example.com',

@@ -1,0 +1,27 @@
+/* Burgundy accents.
+   Change the two colours below and the whole site follows.
+   The first is for light mode, the second for dark mode (a lighter wine so it still reads on black). */
+:root {
+  --burgundy:    light-dark(#6d1a2f, #d4687f);
+  --on-burgundy: light-dark(#ffffff, #1a0509);   /* words placed on top of a burgundy fill */
+}
+
+/* ".app" in front of each rule makes sure these win over the older styles */
+.app ::selection { background: color-mix(in srgb, var(--burgundy) 30%, transparent); }
+.app :focus-visible { outline-color: var(--burgundy); }
+
+/* small labels and the current page in the menu */
+.app .eyebrow { color: var(--burgundy); }
+.app .nav a.active { color: var(--burgundy); }
+
+/* the number on the cart */
+.app .badge { background: var(--burgundy); color: var(--on-burgundy); }
+
+/* ticks, radio dots and the heart */
+.app input[type="checkbox"], .app input[type="radio"] { accent-color: var(--burgundy); }
+.app .pm-dot[data-on="true"] { border-color: var(--burgundy); }
+.app .pm-dot::after { background: var(--burgundy); }
+.app .heart[aria-pressed="true"] { color: var(--burgundy); }
+
+/* links in the footer and the social icons */
+.app .footer a:hover, .app .social-link:hover, .app .link-btn:hover, .app .link:hover { color: var(--burgundy); }
