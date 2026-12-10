@@ -71,6 +71,17 @@ public class ApiMapper {
                 p.getTransactionReference(), p.getCreatedAt(), p.getPaidAt());
     }
 
+    public ReceiptResponse toReceipt(Receipt r) {
+        List<ReceiptLineResponse> lines = r.getLines().stream()
+                .map(l -> new ReceiptLineResponse(l.getWigName(), l.getQuantity(),
+                        l.getUnitPriceUsd(), l.getLineTotalUsd()))
+                .toList();
+        return new ReceiptResponse(r.getId(), r.getReceiptNumber(), r.getOrder().getId(),
+                r.getIssuedAt(), r.getCustomerName(), r.getCustomerEmail(), r.getCustomerPhone(),
+                r.getPaymentMethod(), r.getTransactionReference(), r.getTotalUsd(),
+                r.getCurrencyPaid(), r.getAmountPaid(), r.getExchangeRateUsed(), lines);
+    }
+
     public NotificationResponse toNotification(Notification n) {
         return new NotificationResponse(n.getId(), n.getType(), n.getMessage(),
                 n.isSeen(), n.getCreatedAt());

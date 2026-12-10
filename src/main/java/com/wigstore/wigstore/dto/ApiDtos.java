@@ -68,6 +68,17 @@ public final class ApiDtos {
                                   String transactionReference,
                                   LocalDateTime createdAt, LocalDateTime paidAt) {}
 
+    // receipts
+    public record ReceiptLineResponse(String wigName, int quantity,
+                                      BigDecimal unitPriceUsd, BigDecimal lineTotalUsd) {}
+    public record ReceiptResponse(Long id, String receiptNumber, Long orderId,
+                                  LocalDateTime issuedAt, String customerName,
+                                  String customerEmail, String customerPhone,
+                                  PaymentMethod paymentMethod, String transactionReference,
+                                  BigDecimal totalUsd, Currency currencyPaid,
+                                  BigDecimal amountPaid, BigDecimal exchangeRateUsed,
+                                  List<ReceiptLineResponse> lines) {}
+
     // notifications and exchange rate
     public record NotificationResponse(Long id, NotificationType type, String message,
                                        boolean seen, LocalDateTime createdAt) {}

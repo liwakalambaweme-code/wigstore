@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { STORE_NAME } from '../config';
 import Icon from './Icon';
 import Knob from './Knob';
+import '../styles/accent.css';
 import Popover from './Popover';
 import SocialLinks from './SocialLinks';
 

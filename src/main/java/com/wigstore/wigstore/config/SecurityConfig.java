@@ -45,7 +45,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/subscribe").permitAll()
 
                 // seller and admin read-only views (before the public catalogue rule)
-                .requestMatchers(HttpMethod.GET, "/api/wigs/manage", "/api/orders/manage")
+                .requestMatchers(HttpMethod.GET, "/api/wigs/manage", "/api/orders/manage",
+                        "/api/receipts/manage")
                     .hasAnyRole("SELLER", "ADMIN")
 
                 // public catalogue

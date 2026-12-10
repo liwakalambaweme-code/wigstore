@@ -77,6 +77,8 @@ export default function Payment() {
   const [method, setMethod] = useState('');
   const [account, setAccount] = useState('');       // mobile money number, or bank account number
   const [holder, setHolder] = useState('');
+  const [expiry, setExpiry] = useState('');         // bank card: MM/YY
+  const [cvv, setCvv] = useState('');               // bank card: 3 or 4 digits
   const [localError, setLocalError] = useState('');
   const [help, setHelp] = useState({ status: 'idle', error: '' });
 
@@ -106,7 +108,18 @@ export default function Payment() {
     }
     if (isBank && !holder.trim()) return setLocalError('Error: invalid details. Enter the account holder name.');
     setLocalError('');
-    pay({ method, account, holder });
+    if (isBank) {
+      const m = /^(\d{2})\/(\d{2})$/.exec(expiry);
+      const month = m ? Number(m[1]) : 0;
+      const now = new Date();
+      const expired = m && (2000 + Number(m[2]) < now.getFullYear()
+        || (2000 + Number(m[2]) === now.getFullYear() && month < now.getMonth() + 1));
+      if (!m || month < 1 || month > 12) return setLocalError('Error: invalid details. Enter the expiry date as MM/YY.');
+      if (expired) return setLocalError('Error: this card has expired.');
+      if (!/^\d{3,4}$/.test(cvv)) return setLocalError('Error: invalid details. Enter the 3 or 4 digit security number (CVV).');
+    }
+    setLocalError('');
+    pay({ method, account, holder, expiry, cvv });
   }
 
   async function needHelp() {
@@ -182,6 +195,26 @@ export default function Payment() {
               <input id="account" type="tel" inputMode="numeric" autoComplete="tel" readOnly={frozen}
                      value={account} onChange={(e) => { setAccount(e.target.value); setLocalError(''); }} />
             </div>
+            {isBank && (
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="expiry">Expiry date</label>
+                  <input id="expiry" inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" maxLength={5}
+                         readOnly={frozen} value={expiry}
+                         onChange={(e) => {
+                           const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+                           setExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                           setLocalError('');
+                         }} />
+                </div>
+                <div className="field">
+                  <label htmlFor="cvv">CVV</label>
+                  <input id="cvv" type="password" inputMode="numeric" autoComplete="cc-csc" placeholder="123" maxLength={4}
+                         readOnly={frozen} value={cvv}
+                         onChange={(e) => { setCvv(e.target.value.replace(/\D/g, '').slice(0, 4)); setLocalError(''); }} />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

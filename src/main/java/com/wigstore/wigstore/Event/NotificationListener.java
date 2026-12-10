@@ -5,6 +5,7 @@ import com.wigstore.wigstore.repository.SubscriberRepository;
 import com.wigstore.wigstore.repository.UserRepository;
 import com.wigstore.wigstore.service.EmailService;
 import com.wigstore.wigstore.service.NotificationService;
+import com.wigstore.wigstore.service.ReceiptService;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -18,15 +19,18 @@ public class NotificationListener {
     private final EmailService emailService;
     private final UserRepository userRepository;
     private final SubscriberRepository subscriberRepository;
+    private final ReceiptService receiptService;
 
     public NotificationListener(NotificationService notificationService,
                                 EmailService emailService,
                                 UserRepository userRepository,
-                                SubscriberRepository subscriberRepository) {
+                                SubscriberRepository subscriberRepository,
+                                ReceiptService receiptService) {
         this.notificationService = notificationService;
         this.emailService = emailService;
         this.userRepository = userRepository;
         this.subscriberRepository = subscriberRepository;
+        this.receiptService = receiptService;
     }
 
     @EventListener
@@ -74,6 +78,7 @@ public class NotificationListener {
         return sb.toString();
     }
 
+    @org.springframework.core.annotation.Order(2)   // after ReceiptListener
     @EventListener
     public void onPaymentCompleted(PaymentCompletedEvent event) {
         Payment payment = event.payment();
@@ -86,8 +91,11 @@ public class NotificationListener {
             notificationService.notify(order.getCustomer(), NotificationType.PAYMENT_RECEIVED,
                     "We received your payment for order #" + order.getId());
         }
-        emailService.send(order.contactEmail(), "Receipt for order #" + order.getId(),
-                "Payment received. Total $" + order.getTotalUsd() + ".\n" + lines(order));
+        Receipt receipt = receiptService.getForPayment(payment);   // issued just before, by ReceiptListener
+        emailService.send(order.contactEmail(), "Receipt " + receipt.getReceiptNumber(),
+                "Payment received. Receipt " + receipt.getReceiptNumber() + " for order #" + order.getId()
+                        + ".\nTotal $" + receipt.getTotalUsd() + " (" + receipt.getAmountPaid() + " "
+                        + receipt.getCurrencyPaid() + ").\n" + lines(order));
     }
 
     private List<User> staff() {
