@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { usePrefs } from '../context/PrefsContext';
 import Button from '../components/Button';
 import usePayment from '../payment/usePayment';
 import { requestHelp } from '../payment/gateway';
 import { markPurchased } from '../api/reviews';
+import { loadPending } from '../api/orders';
 import '../styles/payment.css';
+import '../styles/receipt.css';
 
 // logo = the file name (without the ending) inside  public/logos/  - see the README there
 const MOBILE = [
@@ -63,15 +65,15 @@ function Chevron({ open }) {
 }
 
 export default function Payment() {
-  const { money } = usePrefs();
+  const { money, currency } = usePrefs();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // later the cart will hand these over; for now the page works on its own
-  const totalUsd = location.state?.totalUsd ?? 130;
-  const orderId = location.state?.orderId ?? 'demo';
+  // the checkout step created the order and handed it over (it is also kept for this tab, for refreshes)
+  const order = location.state?.orderId ? location.state : loadPending();
+  const totalUsd = order?.totalUsd ?? 0;
 
-  const { status, error, pay, paid } = usePayment({ orderId, amount: totalUsd });
+  const { status, error, pay, paid, waiting, reference } = usePayment({ order, currency });
 
   const [open, setOpen] = useState(false);          // the mobile money list
   const [method, setMethod] = useState('');
@@ -86,7 +88,7 @@ export default function Payment() {
   useEffect(() => { if (paid) markPurchased(); }, [paid]);
 
   const busy = status === 'loading';
-  const frozen = busy || paid;                      // nothing can change during or after a payment
+  const frozen = busy || waiting || paid;           // nothing can change during or after a payment
   const isBank = method === BANK;
   const mobile = MOBILE.find((m) => m.id === method);
 
@@ -101,6 +103,9 @@ export default function Payment() {
     // quick checks first, so a typo never starts a payment
     const digits = account.replace(/\D/g, '');
     if (!method) return setLocalError('Error: choose how you want to pay.');
+    if (method === 'ZAMTEL_MONEY') {
+      return setLocalError('Error: Zamtel Money is coming soon. Please use Airtel Money or Bank payment.');
+    }
     if (digits.length < 9) {
       return setLocalError(isBank
         ? 'Error: invalid details. Enter your account number.'
@@ -119,7 +124,8 @@ export default function Payment() {
       if (!/^\d{3,4}$/.test(cvv)) return setLocalError('Error: invalid details. Enter the 3 or 4 digit security number (CVV).');
     }
     setLocalError('');
-    pay({ method, account, holder, expiry, cvv });
+    // the backend only needs the method and a phone number. Card details are checked here and never sent.
+    pay({ method: isBank ? 'BANK_TRANSFER' : method, payerPhone: isBank ? order.phone : account });
   }
 
   async function needHelp() {
@@ -134,6 +140,11 @@ export default function Payment() {
   }
 
   const primaryError = localError || (status === 'error' ? error : '');
+  const receiptPath = order
+    ? `/receipt/${order.orderId}${order.guestToken ? `?token=${encodeURIComponent(order.guestToken)}` : ''}`
+    : '/';
+
+  if (!order) return <Navigate to="/cart" replace />;
 
   return (
     <section className="pay">
@@ -221,24 +232,35 @@ export default function Payment() {
 
       {/* ---- buttons ---- */}
       <div className="pay-actions">
-        <Button variant="primary" status={status} error={primaryError} onClick={submit} locked={frozen}>
-          Pay {money(totalUsd)}
+        <Button variant="primary" status={waiting ? 'idle' : status} error={primaryError} onClick={submit} locked={frozen}>
+          {waiting ? 'Request sent' : `Pay ${money(totalUsd)}`}
         </Button>
 
+        {waiting && (
+          <div className="pay-waiting" role="status">
+            <p><strong>Payment request sent.</strong> Approve it on your phone, or make your bank transfer,
+              and quote reference <b>{reference}</b>.</p>
+            <p>This page updates when we confirm the money. Your receipt is also emailed to you.</p>
+          </div>
+        )}
         {paid && <p className="pay-done" role="status">Payment received. Thank you!</p>}
 
-        <Button variant="secondary" locked={busy}
-                onClick={() => navigate(paid ? '/' : '/cart')}>
-          {paid ? 'Continue shopping' : 'Back to cart'}
-        </Button>
-
-        {paid && (
-          <Button variant="tertiary" onClick={() => navigate('/reviews')}>Write a review</Button>
+        {paid ? (
+          <>
+            <Button variant="secondary" onClick={() => navigate(receiptPath)}>View receipt</Button>
+            <Button variant="tertiary" onClick={() => navigate('/reviews')}>Write a review</Button>
+            <Button variant="tertiary" onClick={() => navigate('/')}>Continue shopping</Button>
+          </>
+        ) : (
+          <>
+            <Button variant="secondary" locked={busy} onClick={() => navigate('/')}>
+              {waiting ? 'Continue shopping' : 'Back to shop'}
+            </Button>
+            <Button variant="tertiary" status={help.status} error={help.error} locked={busy} onClick={needHelp}>
+              Need help?
+            </Button>
+          </>
         )}
-
-        <Button variant="tertiary" status={help.status} error={help.error} locked={busy} onClick={needHelp}>
-          Need help?
-        </Button>
       </div>
     </section>
   );

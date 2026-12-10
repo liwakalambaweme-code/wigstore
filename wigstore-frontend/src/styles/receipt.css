@@ -1,0 +1,49 @@
+/* receipt page, receipts list and the "request sent" note on the payment page */
+.receipt-page { max-width: 30rem; margin-inline: auto; display: grid; gap: var(--space-3); }
+.receipt-page h1 { margin: 0; }
+
+.receipt {
+  display: grid; gap: var(--space-3); padding: var(--space-4);
+  background: var(--surface); border-radius: var(--radius);
+  box-shadow: 0 0.6rem 1.6rem -0.8rem var(--lift);
+}
+.receipt-head h1 { font-size: var(--text-lg); letter-spacing: 0.06em; }
+.receipt-label { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.receipt-block { display: grid; gap: 0.15rem; }
+
+.receipt-lines, .receipt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.receipt-lines li, .receipt-list a {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
+}
+.receipt-lines li { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
+.receipt-item { display: grid; gap: 0.1rem; }
+.receipt-item small { color: var(--muted); font-size: var(--text-sm); }
+
+.receipt-list a {
+  padding: var(--space-3); background: var(--surface); border-radius: 0.75rem;
+  color: var(--text); text-decoration: none;
+}
+
+.receipt-totals { display: grid; gap: var(--space-1); }
+.receipt-totals > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.receipt-totals > div:first-child { font-size: var(--text-lg); }
+.receipt-thanks { margin: 0; color: var(--muted); font-size: var(--text-sm); text-align: center; }
+
+.receipt-actions { display: grid; gap: var(--space-2); }
+
+/* shown on the payment page between "request sent" and "payment received" */
+.pay-waiting {
+  display: grid; gap: var(--space-1); padding: var(--space-3);
+  background: var(--surface); border-radius: 0.75rem; font-size: var(--text-sm);
+}
+.pay-waiting p { margin: 0; }
+
+/* printing: only the receipt itself */
+@media print {
+  .header, .footer, .no-print, .nav { display: none !important; }
+  .receipt { box-shadow: none; padding: 0; background: transparent; }
+  body, .app { background: #fff !important; color: #000 !important; }
+}
+
+/* the contact line is an email address, so it keeps its own capitals */
+.receipt-block .wig-meta { text-transform: none; letter-spacing: 0; }

@@ -1,0 +1,27 @@
+.seller { max-width: 34rem; margin-inline: auto; display: grid; gap: var(--space-3); }
+.seller h1 { margin: 0; }
+
+.seller-chips { display: flex; gap: var(--space-1); overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: none; }
+.seller-chips::-webkit-scrollbar { display: none; }
+.seller-chips button {
+  flex: none; min-height: var(--tap); padding: 0 var(--space-3); border-radius: 999px;
+  border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; cursor: pointer;
+  transition: background var(--dur-move) var(--ease-in-out), color var(--dur-move) var(--ease-in-out);
+}
+.seller-chips button[aria-selected="true"] {
+  background: var(--burgundy, var(--text)); color: var(--on-burgundy, var(--bg));
+  border-color: var(--burgundy, var(--text));
+}
+
+.orders { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.order {
+  display: grid; gap: 0.35rem; padding: var(--space-3);
+  background: var(--surface); border-radius: var(--radius);
+  box-shadow: 0 0.6rem 1.6rem -0.8rem var(--lift);
+}
+.order-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.seller .order-contact, .app .seller .order-contact { text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.order-items { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.order-items li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.order-total { display: flex; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.order-actions { display: grid; gap: var(--space-2); margin-top: var(--space-2); }

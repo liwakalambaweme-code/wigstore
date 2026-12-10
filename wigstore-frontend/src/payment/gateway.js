@@ -1,60 +1,34 @@
-// A pretend payment provider. Every call takes a while and can fail, like the real thing will.
-// When you connect the real API, keep these function names and replace the insides.
-//
-// Test numbers (type them in the mobile money number box):
-//   ends in 000  -> "invalid details"            (fails at the charge)
-//   ends in 111  -> "bad connection"             (fails at the charge)
-//   ends in 222  -> money is taken, then the confirmation fails, so it is refunded
-//   anything else -> succeeds
+// The link between the payment page and the backend.
+// (Earlier this was a pretend provider with test numbers. Now every call is real.)
+import { startPayment, getReceipt } from '../api/orders';
 
 export class PaymentError extends Error {
-  constructor(code) { super(code); this.code = code; }
+  constructor(code, detail = '') { super(code); this.code = code; this.detail = detail; }
 }
 
-function sleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(new DOMException('Cancelled', 'AbortError'));
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => {
-      clearTimeout(t);
-      reject(new DOMException('Cancelled', 'AbortError'));
-    }, { once: true });
-  });
+// ask the backend to start the payment. For mobile money and bank it comes back PENDING:
+// the customer approves on their phone (or transfers), then the seller confirms.
+export async function charge({ order, method, currency, payerPhone }) {
+  try {
+    const p = await startPayment({ order, method, currency, payerPhone });
+    return { paymentId: p.id, reference: p.transactionReference, status: p.status };
+  } catch (e) {
+    if (e instanceof TypeError) throw new PaymentError('NETWORK');   // fetch itself failed: no connection
+    throw new PaymentError('REJECTED', e.message);                   // the backend said no, and why
+  }
 }
 
-const last3 = (details) => String(details.account ?? '').replace(/\D/g, '').slice(-3);
-
-// step 1: lock the order so nobody (not even a second tab) can pay for it twice
-export async function reserve({ orderId, key, signal }) {
-  await sleep(600, signal);
-  return { reservationId: `res-${orderId}-${key.slice(0, 6)}` };
-}
-export async function release({ reservationId }) {
-  await sleep(200);
-  console.info('[gateway] released', reservationId);
-}
-
-// step 2: take the money
-export async function charge({ amount, details, key, signal }) {
-  await sleep(1100, signal);
-  const end = last3(details);
-  if (end === '000') throw new PaymentError('INVALID_DETAILS');
-  if (end === '111') throw new PaymentError('NETWORK');
-  return { chargeId: `chg-${key.slice(0, 6)}`, amount };
-}
-export async function refund({ chargeId }) {
-  await sleep(300);
-  console.info('[gateway] refunded', chargeId);
-}
-
-// step 3: tell the shop the order is paid
-export async function confirm({ orderId, details, signal }) {
-  await sleep(700, signal);
-  if (last3(details) === '222') throw new PaymentError('CONFIRM_FAILED');
-  return { orderId, status: 'PAID' };
+// the receipt appears once the payment is confirmed. null means "not yet".
+export async function findReceipt({ order }) {
+  try {
+    return await getReceipt({ orderId: order.orderId, token: order.guestToken });
+  } catch {
+    return null;
+  }
 }
 
 // the "Need help?" button: a simple request with nothing to undo
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 export async function requestHelp() {
   await sleep(900);
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new PaymentError('NETWORK');

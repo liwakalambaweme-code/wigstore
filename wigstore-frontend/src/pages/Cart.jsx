@@ -48,7 +48,7 @@ export default function Cart() {
     if (picked.length === 0) return;
     setGo('loading');                       // dims, locks and shows the spinner
     timer.current = setTimeout(() => {
-      navigate('/pay', { state: { totalUsd: total, ids: picked.map((i) => i.wigId) } });
+      navigate('/checkout', { state: { ids: picked.map((i) => i.wigId) } });
     }, 900);
   }
 

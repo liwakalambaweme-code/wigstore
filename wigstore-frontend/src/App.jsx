@@ -10,6 +10,9 @@ import Wishlist from './pages/Wishlist';
 import Account from './pages/Account';
 import Payment from './pages/Payment';
 import Reviews from './pages/Reviews';
+import Receipt from './pages/Receipt';
+import Receipts from './pages/Receipts';
+import Seller from './pages/Seller';
 
 export default function App() {
   return (
@@ -22,6 +25,9 @@ export default function App() {
         <Route path="cart" element={<Cart />} />
         <Route path="checkout" element={<Checkout />} />
         <Route path="pay" element={<Payment />} />
+        <Route path="receipt/:id" element={<Receipt />} />
+        <Route path="receipts" element={<Receipts />} />
+        <Route path="seller" element={<Seller />} />
         <Route path="reviews" element={<Reviews />} />
         <Route path="account" element={<Account />} />
         <Route path="*" element={<Soon title="Page not found" />} />

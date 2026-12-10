@@ -1,83 +1,71 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as gateway from './gateway';
 
-const MESSAGES = {
-  INVALID_DETAILS: 'Error: invalid details. Check them and try again. You were not charged.',
-  NETWORK: 'Error: bad connection. You were not charged. Try again.',
-  CONFIRM_FAILED: 'Error: we could not confirm the payment. Any money taken has been returned.',
-};
-const messageFor = (e) =>
-  MESSAGES[e?.code] ?? 'Error: something went wrong. You were not charged. Try again.';
+const NETWORK = 'Error: bad connection. You were not charged. Try again.';
+function messageFor(e) {
+  if (e?.code === 'NETWORK') return NETWORK;
+  if (e?.code === 'REJECTED' && e.detail) return `Error: ${e.detail.replace(/\.$/, '')}.`;
+  return 'Error: something went wrong. You were not charged. Try again.';
+}
 
-const newKey = () =>
-  (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+// remembers, for this tab, that the request for an order was already sent, so a refresh
+// cannot send a second payment for the same order
+const sentKey = (orderId) => `payment-sent-${orderId}`;
+function readSent(orderId) {
+  try { return JSON.parse(sessionStorage.getItem(sentKey(orderId))); } catch { return null; }
+}
+function writeSent(orderId, value) {
+  try { sessionStorage.setItem(sentKey(orderId), JSON.stringify(value)); } catch { /* ignore */ }
+}
 
-// One payment, all or nothing.
-//
-// Think of a bank teller moving money between two accounts: either both sides change or neither does.
-// Each step that worked leaves behind an "undo". If a later step fails (or the attempt is cancelled),
-// the undos run backwards, so nothing is left half done.
-export default function usePayment({ orderId, amount }) {
-  const [status, setStatus] = useState('idle');     // idle | loading | success | error
+// One payment for one order.
+//   idle -> loading -> pending -> success        (or loading -> error, and you can try again)
+// "pending" means the request was sent and we are waiting for the seller to confirm the money arrived.
+// When that happens the backend issues a receipt, and this hook notices it and moves to "success".
+export default function usePayment({ order, currency }) {
+  const orderId = order?.orderId;
+  const earlier = orderId ? readSent(orderId) : null;
+
+  const [status, setStatus] = useState(earlier ? 'pending' : 'idle');
   const [error, setError] = useState('');
+  const [reference, setReference] = useState(earlier?.reference ?? '');
+  const [receipt, setReceipt] = useState(null);
+  const sending = useRef(false);
 
-  const key = useRef(newKey());      // idempotency key: the real server should treat repeats of it as ONE payment
-  const attempt = useRef(null);      // the attempt running right now, if any
-  const paid = useRef(false);        // once true, this page can never pay again
-
-  function rollback(a) {
-    a.rollback ??= (async () => {
-      while (a.undo.length) {
-        try { await a.undo.pop()(); } catch { /* keep undoing the rest */ }
-      }
-    })();
-    return a.rollback;
-  }
-
-  // run one step, and remember how to undo it
-  async function step(a, work, undo) {
-    const result = await work();
-    if (undo) a.undo.push(() => undo(result));
-    return result;
-  }
-
-  async function pay(details) {
-    if (paid.current) return;                       // only ever pay once
-
-    // pressed again while a payment is still running: cancel it, undo it fully, then start over
-    if (attempt.current) {
-      const old = attempt.current;
-      old.superseded = true;
-      old.controller.abort();
-      await rollback(old);
-    }
-
-    const a = { controller: new AbortController(), undo: [], rollback: null, superseded: false };
-    const { signal } = a.controller;
-    attempt.current = a;
+  async function pay({ method, payerPhone }) {
+    if (sending.current || status === 'pending' || status === 'success') return;   // never pay twice
+    sending.current = true;
     setStatus('loading');
     setError('');
-
     try {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new gateway.PaymentError('NETWORK');
       }
-      await step(a, () => gateway.reserve({ orderId, key: key.current, signal }), gateway.release);
-      await step(a, () => gateway.charge({ amount, details, key: key.current, signal }), gateway.refund);
-      await gateway.confirm({ orderId, details, signal });
-
-      paid.current = true;
-      a.undo.length = 0;                            // it worked: nothing to undo any more
-      setStatus('success');
+      const result = await gateway.charge({ order, method, currency, payerPhone });
+      writeSent(orderId, { reference: result.reference });
+      setReference(result.reference);
+      setStatus('pending');
     } catch (e) {
-      await rollback(a);                            // anything that was done is undone
-      if (a.superseded) return;                     // a newer attempt took over; it reports the outcome
       setStatus('error');
       setError(messageFor(e));
     } finally {
-      if (attempt.current === a) attempt.current = null;
+      sending.current = false;
     }
   }
 
-  return { status, error, pay, paid: status === 'success' };
+  // while pending, look for the receipt every few seconds
+  useEffect(() => {
+    if (status !== 'pending' || !orderId) return undefined;
+    let stopped = false;
+    async function check() {
+      const found = await gateway.findReceipt({ order });
+      if (!stopped && found) { setReceipt(found); setStatus('success'); }
+    }
+    check();
+    const timer = setInterval(check, 5000);
+    return () => { stopped = true; clearInterval(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, orderId]);
+
+  return { status, error, pay, paid: status === 'success', waiting: status === 'pending', reference, receipt };
 }

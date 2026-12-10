@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -39,6 +39,8 @@ export default function Account() {
           </li>
         ))}
       </ul>
+      {user.role !== 'CUSTOMER' && <Link className="btn" to="/seller">Seller dashboard</Link>}
+      <Link className="btn secondary" to="/receipts">Your receipts</Link>
       <button className="btn secondary" onClick={() => { logout(); navigate('/'); }}>Log out</button>
     </>
   );
