@@ -6,6 +6,7 @@ import { usePrefs } from '../context/PrefsContext';
 import { formatMoney } from '../utils/money';
 import Button from '../components/Button';
 import { METHOD_LABEL, when } from './Receipt';
+import SellerWigs from './SellerWigs';
 import '../styles/payment.css';
 import '../styles/seller.css';
 
@@ -137,12 +138,15 @@ export default function Seller() {
   return (
     <section className="seller">
       <p className="eyebrow">Seller</p>
-      <h1>Orders</h1>
+      <h1>{{ orders: 'Orders', wigs: 'Wigs', receipts: 'Receipts' }[tab]}</h1>
       <div className="seller-chips main" role="tablist" aria-label="Seller sections">
         <button role="tab" aria-selected={tab === 'orders'} onClick={() => setTab('orders')}>Orders</button>
+        <button role="tab" aria-selected={tab === 'wigs'} onClick={() => setTab('wigs')}>Wigs</button>
         <button role="tab" aria-selected={tab === 'receipts'} onClick={() => setTab('receipts')}>Receipts</button>
       </div>
-      {tab === 'orders' ? <Orders /> : <Receipts />}
+      {tab === 'orders' && <Orders />}
+      {tab === 'wigs' && <SellerWigs />}
+      {tab === 'receipts' && <Receipts />}
       <Link className="btn secondary" to="/account">Back to account</Link>
     </section>
   );

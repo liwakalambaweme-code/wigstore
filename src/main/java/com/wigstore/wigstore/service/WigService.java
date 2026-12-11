@@ -81,6 +81,14 @@ public Wig createWig(Wig wig, User seller) {
         wigRepository.save(wig);
     }
 
+    // brings a hidden wig back into the shop
+    @Transactional
+    public void activateWig(Long id) {
+        Wig wig = getWig(id);
+        wig.setActive(true);
+        wigRepository.save(wig);
+    }
+
     private void validate(Wig wig) {
         if (wig.getPriceUsd() == null || wig.getPriceUsd().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Price must be greater than zero");

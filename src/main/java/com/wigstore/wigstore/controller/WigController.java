@@ -75,6 +75,13 @@ public class WigController {
         wigService.deactivateWig(id);
     }
 
+    // shows a hidden wig in the shop again
+    @PutMapping("/{id}/show")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void show(@PathVariable Long id) {
+        wigService.activateWig(id);
+    }
+
     private Wig fromRequest(WigRequest r) {
         Wig wig = new Wig();
         wig.setName(r.name());
