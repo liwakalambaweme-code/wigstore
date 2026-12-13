@@ -1,138 +1,182 @@
-# HouseFinder
+# Lace Atelier
 
-HouseFinder is a web app that helps University of Zambia (UNZA) students find boarding houses and rooms near their campus. Property owners list their properties, and students search, compare, book a viewing and leave reviews.
+An online store for wigs. Customers browse, add to cart, pay (Airtel Money, MTN Money, Zamtel Money or bank) and get a receipt. A seller posts wigs and confirms payments. A master (admin) account manages roles.
 
-It was built as a final year project for the Department of Computing and Informatics, University of Zambia. It is a working prototype, not a production service (see [Limitations](#limitations)).
+| Part | Folder | Tech | Port |
+|---|---|---|---|
+| Backend (API) | repo root (`src`, `pom.xml`) | Spring Boot 4, Java 21, JPA, MySQL | 8090 |
+| Shop (customers and the seller dashboard) | `wigstore-frontend` | React, Vite | 5173 |
+| Master console (admin only) | `wigstore-admin` | React, Vite | 5174 |
 
-## Features
+## Roles
 
-**Students**
-- Browse available properties grouped by campus
-- Search with filters: campus, minimum and maximum price, property type and amenities
-- **Find My Match**: a 0 to 100 score for each available property, based on campus, property type and amenities (price is a strict filter)
-- Property pages showing rooms, amenities, rating and the owner's rental terms
-- Book a viewing, with the rental terms acknowledged and consent to share contact details
-- Leave one review per property, only after booking a viewing
-- Notifications
+There are three roles. A new account is always a **customer**. Nobody can choose a role when registering.
 
-**Property owners (landlords and agents)**
-- Add, view and delete listings with rental terms (upfront rent, refundable deposit)
-- Mark a listing occupied or available
-- See viewing appointments with the student's name and phone number
-- Notifications when a viewing is booked
+| Role | Who | What they can do |
+|---|---|---|
+| CUSTOMER | everyone who signs up (guests can buy too) | browse, cart, wishlist, pay, see their receipts |
+| SELLER | the person who runs the shop | everything above, plus the Seller tab: orders, confirm payments, wigs and photos, all receipts |
+| ADMIN (also called the master account) | the owner | everything a seller can do, plus the master console: change roles, block accounts |
 
-**Security**
-- Passwords stored with BCrypt
-- Login returns a JWT (24 hours), and the server checks the user's role and ownership on protected endpoints
-- Admin accounts cannot be registered from the public form
+"Admin" and "master" are the same account. Seller is a different, smaller role.
 
-## Tech stack
+## Quick start (Windows, PowerShell)
 
-| Part | Technology |
-|---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA |
-| Database | MySQL 8 |
-| Frontend | React 19 (Create React App) |
-| Build tools | Maven (wrapper included), npm |
+Three start scripts live in the `scripts` folder. Each one moves into the right folder by itself, so you never type `cd` into a sub-folder or set variables by hand.
 
-## Project structure
+**One time only**
 
-```
-backend/               Spring Boot API (controller, service, repository, model, observer)
-housefinder-frontend/  React app
-```
-
-## Running it locally
-
-### Requirements
-- JDK 21
-- MySQL 8
-- Node.js 18 or newer, and npm
-
-### 1. Create the database
-
-In MySQL, create an empty schema. The tables are created automatically on first run.
+1. Install Java 21 or newer, Maven, Node.js 20 or newer, and MySQL 8.
+2. Create the database in MySQL:
 
 ```sql
-CREATE DATABASE property_db;
+CREATE DATABASE wigstore;
 ```
 
-### 2. Set the secrets
-
-The backend reads its secrets from environment variables. Nothing secret is stored in the code, and the app will not start without them.
-
-| Variable | Meaning |
-|---|---|
-| `DB_PASSWORD` | Your MySQL password |
-| `DB_USERNAME` | MySQL user (optional, defaults to `root`) |
-| `JWT_SECRET` | A long random string used to sign login tokens |
-
-Generate a JWT secret in PowerShell:
+   The tables are created automatically on the first start.
+3. Allow PowerShell to run your own scripts (affects only your user):
 
 ```powershell
--join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Max 16) })
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-### 3. Start the backend
+**Every time: one PowerShell window per program**
 
-PowerShell (Windows):
+Always begin each window by going to the repository folder (the one that contains `pom.xml` and `scripts`), then run the script:
 
 ```powershell
-cd backend
+cd "C:\dev\WIGSTORE PROJECT\wigstore"      # use your own path; quotes are needed if it has spaces
+.\scripts\start-backend.ps1      # window 1: start this first
+.\scripts\start-shop.ps1         # window 2
+.\scripts\start-console.ps1      # window 3: only when you need the master console
+```
+
+What each script does:
+
+| Script | What it does | Opens at |
+|---|---|---|
+| `start-backend.ps1` | Checks MySQL is running and `mvn` exists, asks for your MySQL password (typing is hidden, nothing is saved), makes a random JWT secret, then runs `mvn clean spring-boot:run` | http://localhost:8090 |
+| `start-shop.ps1` | Runs `npm install` on the first run, then `npm run dev` in `wigstore-frontend` | http://localhost:5173 |
+| `start-console.ps1` | Same, in `wigstore-admin` | http://localhost:5174 |
+
+- Leave each window open. Closing a window stops that program.
+- The backend must be running before the shop or the console is used. Success looks like `Started WigstoreApplication`.
+- A new JWT secret is made on each run, so people who were logged in earlier must log in again. To keep one, set `$env:JWT_SECRET` (32 or more characters) in that window before running the script. The script also uses `$env:DB_PASSWORD` if it is already set.
+- The line `ADMIN_EMAIL / ADMIN_PASSWORD not set, skipping admin account` is normal once an admin exists.
+
+## Starting by hand (without the scripts)
+
+The scripts only do these steps for you.
+
+**Backend** (must be run in the folder that contains `pom.xml`):
+
+```powershell
+cd "C:\dev\WIGSTORE PROJECT\wigstore"
 $env:DB_PASSWORD="your-mysql-password"
-$env:JWT_SECRET="your-long-random-string"
-.\mvnw spring-boot:run
+$env:JWT_SECRET="a-long-random-text-at-least-32-characters"
+mvn clean spring-boot:run
 ```
 
-macOS or Linux:
+Do not copy a leading `>>`, that is only PowerShell's continuation prompt. The database user is `root` unless you set `DB_USERNAME`. Use `clean` after copying or pulling new files so no stale build is reused. Uploaded wig photos are saved in `uploads` and served at `http://localhost:8090/uploads/...`.
 
-```bash
-cd backend
-export DB_PASSWORD="your-mysql-password"
-export JWT_SECRET="your-long-random-string"
-./mvnw spring-boot:run
+**Shop:** `cd wigstore-frontend`, then `npm install` (first time only) and `npm run dev`.
+
+**Console:** `cd wigstore-admin`, then `npm install` (first time only) and `npm run dev`.
+
+## If something does not start
+
+Each tool only works from the folder that holds its own file.
+
+| Tool | Needs | Run it from |
+|---|---|---|
+| `mvn` | `pom.xml` | the repository root |
+| `npm` | `package.json` | `wigstore-frontend` or `wigstore-admin` |
+| `git` | `.git` | anywhere inside the repository |
+
+| Message | Meaning and fix |
+|---|---|
+| `No plugin found for prefix 'spring-boot'` | `mvn` was run outside the repository root. |
+| `not recognized as the name of a cmdlet ... start-shop.ps1` | You are not in the folder that contains `scripts`. `cd` to the repository root first. |
+| `Access denied for user` | Wrong MySQL password. |
+| `NoClassDefFoundError` | Stale build. Use `mvn clean spring-boot:run`. |
+| `Port 8090 was already in use` | An old backend is still running. Close it. |
+| Shop loads but shows no wigs and the browser console mentions CORS | Add the front-end address to `app.cors-origins` (section 2) and restart the backend. |
+
+## 1. Create the first admin (the master account)
+
+Until an admin exists, nobody can change roles, so the first admin is created on the backend. Choose **one** of these.
+
+### Option A: a brand-new database
+
+Set two extra variables for the first start only:
+
+```powershell
+$env:ADMIN_EMAIL="you@example.com"
+$env:ADMIN_PASSWORD="a-strong-password-used-nowhere-else"
+.\scripts\start-backend.ps1
 ```
 
-The API runs at http://localhost:8080. Uploaded images are saved in `backend/uploads/` (this folder is not tracked by Git).
+The script still asks for the MySQL password, and it passes these two variables on to the backend.
 
-### 4. Start the frontend
+The log shows `Admin account created for you@example.com`. After that, stop the backend and start it again in a **new** PowerShell window, without `ADMIN_EMAIL` and `ADMIN_PASSWORD`. They are only used while no account with that email exists, so you never need them again.
 
-In a second terminal:
+### Option B: you already registered an account and want it to be the admin
 
-```bash
-cd housefinder-frontend
-npm install
-npm start
+1. Register on the shop with your own email.
+2. In MySQL (Workbench or the command line) run:
+
+```sql
+USE wigstore;
+SELECT id, name, email, role FROM users;                  -- find your email
+UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
+SELECT id, name, email, role FROM users;                  -- your role should now say ADMIN
 ```
 
-Open http://localhost:3000.
+3. Log out and log in again. The role is stored inside the login token, so it only changes after a new login.
 
-### 5. Try it
+Never write the admin password in a file that goes to GitHub, and never paste it into a chat.
 
-1. Register a **landlord** account and add a listing.
-2. In a different browser window, register a **student** account.
-3. Use one account per browser window, because the login token is stored in the browser.
+## 2. Run the master console
 
-## Testing
+Only after you have an admin (section 1):
 
-The system was tested manually: API calls with PowerShell (`Invoke-RestMethod`), checks in the browser, and security tests with missing, wrong-role and mismatched tokens. The results are in the project report. Automated unit and integration tests have not been written yet.
+1. Make sure the backend allows the console's address. In `src/main/resources/application.properties` the line must read:
 
-## Limitations
+```
+app.cors-origins=http://localhost:3000,http://localhost:5173,http://localhost:5174
+```
 
-HouseFinder is a prototype and is **not ready for production use**. Known limitations:
+   Restart the backend after changing it.
 
-- Login credentials are sent as URL parameters instead of in the request body
-- The NRC or passport number is used as the user id
-- Ownership checks are written in each controller instead of one central place
-- Landlord and property verification, review moderation and an admin role are not built
-- It has only been run on a development machine: no HTTPS, no hosting, no data retention or deletion procedures
-- No user evaluation with students has been carried out, so usability is unknown
-- The recommendation weights (campus 30, type 20, amenities 20) are reasonable judgement and were not tuned on real student choices
+2. In a third PowerShell window, from the repository folder run `.\scripts\start-console.ps1` (or by hand: `cd wigstore-admin`, `npm install` the first time, `npm run dev`).
 
-## Author
+3. Open http://localhost:5174 and sign in with the admin email and password. Any account that is not ADMIN is refused.
 
-Mbaweme Liwakala, final year Computer Science project, University of Zambia, 2026.
+## 3. Make someone a seller
 
-## License
+1. The person registers a normal account on the shop.
+2. You sign in to the master console (http://localhost:5174), search for her name or email, and change her role to **Seller**.
+3. She logs out and in again. A **Seller** tab appears in the shop's menu bar.
 
-All rights reserved. Please contact the author before using this code outside of learning and evaluation.
+To remove seller access, change her role back to **Customer**. A login lasts 12 hours, so the old role can keep working until it expires or she logs in again.
+
+## What the seller does
+
+- **Orders:** open the Seller tab. A customer who paid by mobile money or bank shows under "Waiting". Press **Confirm payment received** once the money has arrived. This issues the receipt.
+- **Wigs:** add and edit wigs, upload photos from the phone, hide a wig from the shop and show it again.
+- **Receipts:** every receipt, newest first.
+
+## Removing a wig
+
+Use **Hide** in the Seller tab. The wig leaves the shop, and old orders and receipts stay correct. **Show** brings it back. A photo can be deleted from the wig's Edit form. A full delete is not built yet.
+
+## Payments
+
+Airtel Money and bank payment create a pending payment that the seller confirms. MTN Money and Zamtel Money are not connected yet. The page shows a clear message for them. The bank form checks the card fields on the page but never sends them to the server.
+
+## Rules for the repository
+
+- The `scripts` folder holds no secrets and is committed.
+- Never commit passwords, `JWT_SECRET`, or real `ADMIN_*` values.
+- Keep private instructions (such as personal sign-in notes) outside the project folder.
+- `node_modules`, `target` and `uploads` are not committed.

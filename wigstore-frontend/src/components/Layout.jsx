@@ -28,6 +28,8 @@ export default function Layout() {
     { to: '/', icon: 'grid', label: 'Shop', end: true },
     { to: '/wishlist', icon: 'heart', label: 'Wishlist' },
     { to: '/cart', icon: 'bag', label: 'Cart', count },
+    ...(user && ['SELLER', 'ADMIN'].includes(user.role) ? [{ to: '/seller', icon: 'sliders', label: 'Seller' }] : []),
+    
     user
       ? { to: '/account', icon: 'person', label: 'Account' }
       : { to: '/login', icon: 'person', label: 'Log in' },
