@@ -96,3 +96,36 @@
 .app .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .app .field-row .field { min-width: 0; }
 .app .field-row label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- buttons: plain text until selected ----------
+   No outlines and no filled boxes. A button is just words (like the menu on apple.com).
+   It only gets a box with an outside shadow while it is selected:
+   pressed, hovered with a mouse, focused with the keyboard, or switched on (aria-pressed). */
+.app .btn, .app .pbtn {
+  background: transparent; border: 0; outline: 0; box-shadow: none;
+  color: var(--text);
+  transition: background-color 200ms ease-out, box-shadow 200ms ease-out, color 200ms ease-in-out, scale 150ms ease-out;
+}
+/* the main button is the same plain text, in burgundy (these two beat the older filled-burgundy rules above) */
+.app .btn:not(.secondary), .app .pbtn.primary {
+  background: transparent; border-color: transparent; box-shadow: none;
+  color: var(--burgundy); font-weight: 600;
+}
+.app .pbtn.secondary, .app .pbtn.tertiary { background: transparent; box-shadow: none; color: var(--text); }
+
+/* selected: an opaque box with a shadow on the outside only */
+.app .btn:active:not(:disabled), .app .btn:focus-visible, .app .btn[aria-pressed="true"],
+.app .pbtn:active:not([aria-disabled="true"]), .app .pbtn:focus-visible, .app .pbtn[aria-pressed="true"] {
+  background: var(--surface); outline: 0;
+  box-shadow: 0 0.6rem 1.4rem -0.5rem var(--lift);
+}
+@media (hover: hover) {
+  .app .btn:hover:not(:disabled), .app .pbtn:hover:not([aria-disabled="true"]) {
+    background: var(--surface);
+    box-shadow: 0 0.6rem 1.4rem -0.5rem var(--lift);
+  }
+}
+/* disabled buttons stay quiet */
+.app .btn:disabled, .app .pbtn[aria-disabled="true"] { background: transparent; box-shadow: none; }
+/* the small eye on password boxes follows the same rule */
+.app .pw-eye:focus-visible { outline: 0; box-shadow: 0 0.6rem 1.4rem -0.5rem var(--lift); background: var(--surface); }

@@ -44,6 +44,9 @@ public class UserService {
         if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new IllegalArgumentException("Wrong email or password");
         }
+        if (user.isBlocked()) {
+            throw new IllegalArgumentException("This account has been blocked. Please contact the shop.");
+        }
         return user;
     }
 
@@ -72,5 +75,54 @@ public class UserService {
         User user = getUser(userId);
         user.setRole(newRole);
         return userRepository.save(user);
+    }
+
+    // the master account changes someone's role (never its own, and never leaves the shop without a master)
+    @Transactional
+    public User changeRole(Long actorId, Long userId, Role newRole) {
+        if (newRole == null) {
+            throw new IllegalArgumentException("Role is required");
+        }
+        if (actorId.equals(userId)) {
+            throw new IllegalArgumentException("You cannot change your own role");
+        }
+        User user = getUser(userId);
+        if (user.getRole() == Role.ADMIN && newRole != Role.ADMIN
+                && userRepository.countByRole(Role.ADMIN) <= 1) {
+            throw new IllegalStateException("There must always be at least one master account");
+        }
+        user.setRole(newRole);
+        return userRepository.save(user);
+    }
+
+    // block or unblock an account (master account only; the controller enforces who may call this)
+    @Transactional
+    public User setBlocked(Long actorId, Long userId, boolean blocked) {
+        if (blocked && actorId.equals(userId)) {
+            throw new IllegalArgumentException("You cannot block your own account");
+        }
+        User user = getUser(userId);
+        if (blocked && user.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException("A master account cannot be blocked. Change its role first.");
+        }
+        user.setBlocked(blocked);
+        return userRepository.save(user);
+    }
+
+    // a logged-in user changes their own password
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        User user = getUser(userId);
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Your current password is wrong");
+        }
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new IllegalArgumentException("The new password must be at least 8 characters");
+        }
+        if (newPassword.equals(currentPassword)) {
+            throw new IllegalArgumentException("The new password must be different from the current one");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 }

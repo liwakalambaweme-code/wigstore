@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import PasswordField from '../components/PasswordField';
 
 export default function Register() {
   const { register } = useAuth();
@@ -38,7 +39,7 @@ export default function Register() {
         <div className="field"><label htmlFor="email">Email</label>
           <input id="email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></div>
         <div className="field"><label htmlFor="password">Password (8+ characters)</label>
-          <input id="password" type="password" required minLength={8} autoComplete="new-password"
+          <PasswordField id="password" required minLength={8} autoComplete="new-password"
                  value={form.password} onChange={set('password')} /></div>
         <label className="check-row">
           <input type="checkbox" checked={form.emailConsent}

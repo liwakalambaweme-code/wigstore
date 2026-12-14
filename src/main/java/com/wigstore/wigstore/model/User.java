@@ -29,6 +29,9 @@ public class User {
 
     private boolean emailConsent = false;
 
+    // set by the master account; a blocked user cannot log in or use the API
+    private boolean blocked = false;
+
     @Enumerated(EnumType.STRING)
     private Currency preferredCurrency = Currency.USD;
 
@@ -53,6 +56,9 @@ public class User {
 
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
+
+    public boolean isBlocked() { return blocked; }
+    public void setBlocked(boolean blocked) { this.blocked = blocked; }
 
     public boolean isEmailConsent() { return emailConsent; }
     public void setEmailConsent(boolean emailConsent) { this.emailConsent = emailConsent; }

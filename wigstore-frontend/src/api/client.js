@@ -24,6 +24,11 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   if (res.status === 204) return null;
 
   const data = await res.json().catch(() => null);
+  if (res.status === 403 && data?.blocked) {
+    // this account was blocked (or removed): forget the login and go to the sign-in page
+    tokenStore.clear();
+    window.location.assign('/login');
+  }
   if (!res.ok) throw new Error(data?.error ?? `Request failed (${res.status})`);
   return data;
 }

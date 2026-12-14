@@ -16,7 +16,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import com.wigstore.wigstore.repository.UserRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -31,7 +33,7 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, UserRepository userRepository) throws Exception {
         http
             .csrf(csrf -> csrf.disable())                       // we use tokens, not cookies
             .cors(Customizer.withDefaults())
@@ -66,7 +68,9 @@ public class SecurityConfig {
                 // everything else (cart, wishlist, orders, settings, notifications): logged in
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth -> oauth.jwt(jwt ->
-                jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+            // after the token is read: refuse blocked or removed accounts on every request
+            .addFilterAfter(new BlockedUserFilter(userRepository), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

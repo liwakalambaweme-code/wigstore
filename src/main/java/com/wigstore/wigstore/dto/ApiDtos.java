@@ -16,11 +16,13 @@ public final class ApiDtos {
     public record LoginRequest(String email, String password) {}
     public record UserResponse(Long id, String name, String email, String phoneNumber,
                                Role role, Currency preferredCurrency,
-                               ThemePreference theme, boolean emailConsent) {}
+                               ThemePreference theme, boolean emailConsent,
+                               boolean blocked) {}
     public record UpdateProfileRequest(String name, String phoneNumber,
                                        Currency preferredCurrency,
                                        ThemePreference theme, boolean emailConsent) {}
     public record ChangeRoleRequest(Role role) {}
+    public record ChangePasswordRequest(String currentPassword, String newPassword) {}
 
     // wigs
     public record WigRequest(String name, String description, BigDecimal priceUsd,

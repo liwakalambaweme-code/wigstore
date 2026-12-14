@@ -22,7 +22,8 @@ public class ApiMapper {
 
     public UserResponse toUser(User u) {
         return new UserResponse(u.getId(), u.getName(), u.getEmail(), u.getPhoneNumber(),
-                u.getRole(), u.getPreferredCurrency(), u.getTheme(), u.isEmailConsent());
+                u.getRole(), u.getPreferredCurrency(), u.getTheme(), u.isEmailConsent(),
+                u.isBlocked());
     }
 
     public ImageResponse toImage(WigImage i) {
