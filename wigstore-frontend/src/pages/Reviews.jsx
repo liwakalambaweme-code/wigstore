@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listReviews, hasPurchased } from '../api/reviews';
+import { listReviews, canWriteReview } from '../api/reviews';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/Button';
 import '../styles/payment.css';
@@ -13,14 +13,18 @@ export default function Reviews() {
   const navigate = useNavigate();
   const [reviews, setReviews] = useState(null);       // null = still loading
   const [writing, setWriting] = useState(false);
-  const canWrite = hasPurchased();
+  const [canWrite, setCanWrite] = useState(false);   // the backend decides: a paid purchase without a review
 
   // loaded only when someone opens this page, never with the shop
-  useEffect(() => { listReviews().then(setReviews); }, []);
+  useEffect(() => {
+    listReviews().then(setReviews).catch(() => setReviews([]));
+    canWriteReview().then(setCanWrite);
+  }, []);
 
   function posted(review) {
     setReviews((list) => [review, ...(list ?? [])]);
     setWriting(false);
+    canWriteReview().then(setCanWrite);      // one review per purchase: the form closes until the next one
   }
 
   return (

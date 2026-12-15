@@ -1,6 +1,7 @@
 package com.wigstore.wigstore.service;
 
 import com.wigstore.wigstore.model.Currency;
+import com.wigstore.wigstore.model.LogLevel;
 import com.wigstore.wigstore.model.ExchangeRate;
 import com.wigstore.wigstore.repository.ExchangeRateRepository;
 import com.wigstore.wigstore.service.rate.RateProvider;
@@ -37,15 +38,18 @@ public class ExchangeRateService {
 
     private final ExchangeRateRepository rateRepository;
     private final RateProvider provider;
+    private final SystemLogService systemLog;
 
     private Snapshot snapshot;              // the chalkboard
     private Instant lastAttempt;            // when the clerk last walked to the bank
     private boolean lastAttemptFailed;
     private String lastError;
 
-    public ExchangeRateService(ExchangeRateRepository rateRepository, RateProvider provider) {
+    public ExchangeRateService(ExchangeRateRepository rateRepository, RateProvider provider,
+                               SystemLogService systemLog) {
         this.rateRepository = rateRepository;
         this.provider = provider;
+        this.systemLog = systemLog;
     }
 
     // ---------- reading ----------
@@ -115,6 +119,7 @@ public class ExchangeRateService {
         String source = "Manual (set by the master account)";
         saveToday(rate, source);
         snapshot = new Snapshot(rate, Instant.now(), source);
+        systemLog.record(LogLevel.INFO, "Exchange rate", "The master account set the rate by hand: K" + rate + " for $1.");
         return snapshot;
     }
 
@@ -127,9 +132,18 @@ public class ExchangeRateService {
             BigDecimal rate = provider.fetchUsdToZmw().setScale(4, RoundingMode.HALF_UP);
             saveToday(rate, provider.sourceName());
             snapshot = new Snapshot(rate, lastAttempt, provider.sourceName());
+            if (lastAttemptFailed) {
+                systemLog.record(LogLevel.INFO, "Exchange rate",
+                        provider.sourceName() + " rate is working again: K" + rate + " for $1.");
+            }
             lastAttemptFailed = false;
             lastError = null;
         } catch (RateUnavailableException e) {
+            if (!lastAttemptFailed) {      // only the first failure of a streak is written, so the log is not flooded
+                systemLog.record(LogLevel.WARNING, "Exchange rate",
+                        provider.sourceName() + " rate could not be fetched: " + e.getMessage()
+                        + ". Customers see the last known rate. A manual rate can be set in the master console.");
+            }
             lastAttemptFailed = true;
             lastError = e.getMessage();
             log.warn("Exchange rate source failed: {}", e.getMessage(), e);

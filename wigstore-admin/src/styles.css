@@ -96,3 +96,12 @@ button:disabled { box-shadow: none; background: transparent; }
 .chips { padding: 0.2rem 0.2rem 1.4rem; margin-bottom: -0.8rem; }   /* room so the selected tab's shadow is not cut off */
 .tag[data-ok="true"] { color: var(--muted); }
 input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* activity log */
+.count { display: inline-block; min-width: 1.3rem; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.75rem; line-height: 1.3rem;
+  background: var(--muted); color: var(--bg); }
+.count[data-errors="true"] { background: var(--danger); }
+.event[data-seen="false"] { box-shadow: inset 3px 0 0 var(--burgundy), 0 0.6rem 1.6rem -0.8rem var(--lift); }
+.event[data-seen="true"] { opacity: 0.75; }
+.tag[data-level="WARNING"] { color: var(--burgundy); }
+.tag[data-level="INFO"] { color: var(--muted); }

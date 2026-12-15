@@ -43,12 +43,13 @@ public class SecurityConfig {
                 .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/exchange-rate").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()       // everyone may read reviews
                 .requestMatchers("/api/guest/**").permitAll()          // checkout without an account
                 .requestMatchers(HttpMethod.POST, "/api/subscribe").permitAll()
 
                 // seller and admin read-only views (before the public catalogue rule)
                 .requestMatchers(HttpMethod.GET, "/api/wigs/manage", "/api/orders/manage",
-                        "/api/receipts/manage")
+                        "/api/receipts/manage", "/api/reviews/manage")
                     .hasAnyRole("SELLER", "ADMIN")
 
                 // public catalogue
@@ -62,7 +63,8 @@ public class SecurityConfig {
                 // seller and admin: create/edit/hide wigs, manage photos, run orders and payments
                 .requestMatchers("/api/wigs/**").hasAnyRole("SELLER", "ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/orders/*/status",
-                        "/api/payments/*/confirm", "/api/payments/*/fail")
+                        "/api/payments/*/confirm", "/api/payments/*/fail",
+                        "/api/reviews/*/hide", "/api/reviews/*/show")
                     .hasAnyRole("SELLER", "ADMIN")
 
                 // everything else (cart, wishlist, orders, settings, notifications): logged in

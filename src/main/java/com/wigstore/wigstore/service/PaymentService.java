@@ -26,6 +26,7 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final ExchangeRateService exchangeRateService;
     private final ApplicationEventPublisher events;
+    private final SystemLogService systemLog;
     private final Map<PaymentMethod, PaymentProvider> providers;
 
     // Spring injects every PaymentProvider it finds; this service never names a specific one
@@ -33,11 +34,13 @@ public class PaymentService {
                           OrderRepository orderRepository,
                           ExchangeRateService exchangeRateService,
                           ApplicationEventPublisher events,
-                          List<PaymentProvider> providerList) {
+                          List<PaymentProvider> providerList,
+                          SystemLogService systemLog) {
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.exchangeRateService = exchangeRateService;
         this.events = events;
+        this.systemLog = systemLog;
         this.providers = providerList.stream()
                 .collect(Collectors.toMap(PaymentProvider::getMethod, Function.identity()));
     }
@@ -96,6 +99,10 @@ public class PaymentService {
         if (result.status() == PaymentStatus.COMPLETED) {
             markCompleted(payment);
         }
+        if (result.status() == PaymentStatus.FAILED) {
+            systemLog.record(LogLevel.ERROR, "Payments",
+                    "Payment " + payment.getId() + " for order " + orderId + " failed (" + method + ").");
+        }
         return paymentRepository.save(payment);
     }
 
@@ -116,6 +123,8 @@ public class PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
         payment.setStatus(PaymentStatus.FAILED);
+        systemLog.record(LogLevel.WARNING, "Payments",
+                "Payment " + paymentId + " was marked as failed by the seller or master.");
         return paymentRepository.save(payment);
     }
 

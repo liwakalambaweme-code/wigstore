@@ -88,7 +88,7 @@ export default function Payment() {
   const [help, setHelp] = useState({ status: 'idle', error: '' });
 
   // after a successful payment, remember it so the reviews page lets this visitor write one
-  useEffect(() => { if (paid) markPurchased(); }, [paid]);
+  useEffect(() => { if (paid) markPurchased(order); }, [paid]);
 
   const busy = status === 'loading';
   const frozen = busy || waiting || paid;           // nothing can change during or after a payment
