@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { revealFrom } from '../utils/motion';
 import { api } from '../api/client';
 import { formatMoney } from '../utils/money';
@@ -23,11 +23,25 @@ export function PrefsProvider({ children }) {
 
   useEffect(() => { applyTheme(theme); }, [theme]);
 
-  // today's USD to ZMW rate, so prices already on the page can switch currency
+  // The kwacha rate (live from the bank, through our backend). It is read when the shop opens and
+  // again every 15 minutes while the page stays open. Every kwacha price uses this one number.
+  // refreshRate(true) asks the backend for a brand new rate (used on the payment page).
   const [rate, setRate] = useState(null);
+  const [rateSource, setRateSource] = useState('');
+  const refreshRate = useCallback((fresh = false) =>
+    api(`/api/exchange-rate${fresh ? '?fresh=true' : ''}`)
+      .then((r) => {
+        setRate(Number(r.usdToZmw));
+        setRateSource(r.source ?? '');
+        return Number(r.usdToZmw);
+      })
+      .catch(() => null),            // if it fails, keep showing the rate we already have
+  []);
   useEffect(() => {
-    api('/api/exchange-rate').then((r) => setRate(Number(r.usdToZmw))).catch(() => {});
-  }, []);
+    refreshRate();
+    const timer = setInterval(() => refreshRate(), 15 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [refreshRate]);
 
   // price in USD in, price in the visitor's currency out
   function money(usd) {
@@ -51,7 +65,7 @@ export function PrefsProvider({ children }) {
   }
 
   return (
-    <PrefsContext.Provider value={{ theme, setTheme, currency, setCurrency, rate, money }}>
+    <PrefsContext.Provider value={{ theme, setTheme, currency, setCurrency, rate, rateSource, refreshRate, money }}>
       {children}
     </PrefsContext.Provider>
   );

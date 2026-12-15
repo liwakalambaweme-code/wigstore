@@ -74,3 +74,25 @@ label { display: grid; gap: 0.3rem; font-size: 0.75rem; letter-spacing: 0.1em; t
 .spinner { display: inline-block; width: 1.1rem; height: 1.1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }
+
+.big { font-size: clamp(1.8rem, 1.4rem + 2vw, 2.6rem); font-weight: 300; color: var(--burgundy); }
+.rate-form { display: grid; gap: var(--space); margin: var(--space) 0; }
+.tabs { margin-bottom: var(--space); }
+
+/* ---------- buttons: plain text until selected (same rule as the shop) ----------
+   No outlines. A button is just words; pressed, hovered or focused it gets a box with an outside shadow. */
+button { background: transparent; border: 0; box-shadow: none;
+  transition: transform 160ms var(--ease-out), background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), color 200ms var(--ease-in-out); }
+.primary { background: transparent; color: var(--burgundy); border: 0; font-weight: 600; }
+.secondary { background: transparent; color: var(--text); border: 0; }
+.danger { background: transparent; color: var(--danger); border: 0; }
+.chips button { border: 0; border-radius: 999px; color: var(--muted); }
+.chips button[aria-selected="true"] { background: var(--surface); color: var(--burgundy); border: 0; box-shadow: 0 0.6rem 1.4rem -0.5rem var(--lift); }
+button:active:not(:disabled), button:focus-visible, button:hover:not(:disabled) {
+  background: var(--surface); outline: 0; box-shadow: 0 0.6rem 1.4rem -0.5rem var(--lift); }
+.link:hover:not(:disabled), .link:active:not(:disabled), .link:focus-visible, .ghost:hover:not(:disabled) { background: transparent; box-shadow: none; }
+.link:focus-visible { text-decoration-thickness: 2px; }
+button:disabled { box-shadow: none; background: transparent; }
+.chips { padding: 0.2rem 0.2rem 1.4rem; margin-bottom: -0.8rem; }   /* room so the selected tab's shadow is not cut off */
+.tag[data-ok="true"] { color: var(--muted); }
+input:disabled { opacity: 0.5; cursor: not-allowed; }

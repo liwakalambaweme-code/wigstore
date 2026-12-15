@@ -21,6 +21,8 @@ public class ExchangeRate {
 
     private LocalDateTime fetchedAt = LocalDateTime.now();
 
+    private String source;              // where the number came from, e.g. "Bank of Zambia" or "Manual"
+
     public Long getId() { return id; }
 
     public LocalDate getRateDate() { return rateDate; }
@@ -30,4 +32,8 @@ public class ExchangeRate {
     public void setUsdToZmw(BigDecimal usdToZmw) { this.usdToZmw = usdToZmw; }
 
     public LocalDateTime getFetchedAt() { return fetchedAt; }
+    public void setFetchedAt(LocalDateTime fetchedAt) { this.fetchedAt = fetchedAt; }
+
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
 }

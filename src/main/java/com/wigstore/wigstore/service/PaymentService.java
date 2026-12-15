@@ -77,7 +77,7 @@ public class PaymentService {
         }
 
         // record the rate used, so the payment can be audited later
-        BigDecimal rate = (currency == Currency.USD) ? BigDecimal.ONE : exchangeRateService.getTodayRate();
+        BigDecimal rate = (currency == Currency.USD) ? BigDecimal.ONE : exchangeRateService.getRateForPayment();
         BigDecimal amountPaid = order.getTotalUsd().multiply(rate).setScale(2, RoundingMode.HALF_UP);
 
         Payment payment = new Payment();

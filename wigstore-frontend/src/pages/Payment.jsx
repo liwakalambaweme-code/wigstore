@@ -65,13 +65,16 @@ function Chevron({ open }) {
 }
 
 export default function Payment() {
-  const { money, currency } = usePrefs();
+  const { money, currency, rate, refreshRate } = usePrefs();
   const navigate = useNavigate();
   const location = useLocation();
 
   // the checkout step created the order and handed it over (it is also kept for this tab, for refreshes)
   const order = location.state?.orderId ? location.state : loadPending();
   const totalUsd = order?.totalUsd ?? 0;
+
+  // paying in kwacha: get a brand new rate as soon as this page opens
+  useEffect(() => { if (currency === 'ZMW') refreshRate(true); }, [currency, refreshRate]);
 
   const { status, error, pay, paid, waiting, reference } = usePayment({ order, currency });
 
@@ -155,6 +158,11 @@ export default function Payment() {
         <span>Total</span>
         <strong>{money(totalUsd)}</strong>
       </div>
+      {currency === 'ZMW' && rate && (
+        <p className="rate-note reveal" style={{ '--i': 2 }}>
+          Rate for this payment: $1 = K{rate.toFixed(2)}. The final kwacha amount is fixed when you press Pay, so it can differ slightly from the prices you browsed.
+        </p>
+      )}
 
       {/* ---- how to pay ---- */}
       <div className="pm reveal" style={{ '--i': 3 }} role="group" aria-label="Payment method">
