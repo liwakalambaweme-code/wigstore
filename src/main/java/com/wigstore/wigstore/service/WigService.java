@@ -5,10 +5,14 @@ import org.springframework.context.ApplicationEventPublisher;
 import com.wigstore.wigstore.model.HairType;
 import com.wigstore.wigstore.model.User;
 import com.wigstore.wigstore.model.Wig;
+import com.wigstore.wigstore.repository.CartItemRepository;
+import com.wigstore.wigstore.repository.OrderItemRepository;
 import com.wigstore.wigstore.repository.WigRepository;
+import com.wigstore.wigstore.repository.WishlistItemRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -17,13 +21,25 @@ import java.util.List;
 public class WigService {
 
     private final WigRepository wigRepository;
-
+    private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
+    private final WishlistItemRepository wishlistItemRepository;
+    private final WigImageService imageService;
     private final ApplicationEventPublisher events;
-    
-    public WigService(WigRepository wigRepository, ApplicationEventPublisher events) {
-    this.wigRepository = wigRepository;
-    this.events = events;
-}
+
+    public WigService(WigRepository wigRepository,
+                      OrderItemRepository orderItemRepository,
+                      CartItemRepository cartItemRepository,
+                      WishlistItemRepository wishlistItemRepository,
+                      WigImageService imageService,
+                      ApplicationEventPublisher events) {
+        this.wigRepository = wigRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.cartItemRepository = cartItemRepository;
+        this.wishlistItemRepository = wishlistItemRepository;
+        this.imageService = imageService;
+        this.events = events;
+    }
 
     // what customers browse: only visible wigs, with optional filters (null = ignore that filter)
     public List<Wig> browse(HairType hairType, String color,
@@ -79,6 +95,23 @@ public Wig createWig(Wig wig, User seller) {
         Wig wig = getWig(id);
         wig.setActive(false);
         wigRepository.save(wig);
+    }
+
+    // Delete for good. Only allowed if nobody has ever ordered the wig, so no order or receipt
+    // can lose its wig. Otherwise the seller must hide it instead.
+    @Transactional
+    public void deletePermanently(Long id) throws IOException {
+        Wig wig = getWig(id);
+        if (orderItemRepository.existsByWigId(id)) {
+            throw new IllegalStateException(
+                    "This wig has been ordered before, so it cannot be deleted. Hide it instead.");
+        }
+        cartItemRepository.deleteByWigId(id);
+        wishlistItemRepository.deleteByWigId(id);
+        List<String> files = imageService.deleteRowsForWig(id);
+        wigRepository.delete(wig);
+        wigRepository.flush();              // if the database refuses, we stop here and keep the photos
+        imageService.deleteFiles(files);    // only now remove the photo files from the uploads folder
     }
 
     // brings a hidden wig back into the shop

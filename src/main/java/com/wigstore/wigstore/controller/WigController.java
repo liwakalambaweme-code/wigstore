@@ -8,6 +8,7 @@ import com.wigstore.wigstore.service.WigService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -73,6 +74,13 @@ public class WigController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void hide(@PathVariable Long id) {
         wigService.deactivateWig(id);
+    }
+
+    // delete for good (only a wig that was never ordered; otherwise 409 and the seller hides it)
+    @DeleteMapping("/{id}/permanent")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteForGood(@PathVariable Long id) throws IOException {
+        wigService.deletePermanently(id);
     }
 
     // shows a hidden wig in the shop again

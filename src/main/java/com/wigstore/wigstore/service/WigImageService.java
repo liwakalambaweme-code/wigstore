@@ -105,6 +105,23 @@ public class WigImageService {
         }
     }
 
+    // used when a wig is deleted for good: removes the rows now and returns the file names,
+    // so the files can be deleted only after the database change has worked
+    @Transactional
+    public List<String> deleteRowsForWig(Long wigId) {
+        List<WigImage> images = imageRepository.findByWigIdOrderByDisplayOrderAsc(wigId);
+        List<String> names = images.stream().map(WigImage::getFileName).toList();
+        imageRepository.deleteAll(images);
+        imageRepository.flush();
+        return names;
+    }
+
+    public void deleteFiles(List<String> fileNames) throws IOException {
+        for (String name : fileNames) {
+            Files.deleteIfExists(uploadPath.resolve(name));
+        }
+    }
+
     // the full URL is built here, so only the file name is stored in the database
     public String urlFor(WigImage image) {
         return baseUrl + "/uploads/" + image.getFileName();

@@ -194,6 +194,7 @@ function WigRow({ wig, onEdit, onChanged }) {
   const { money } = usePrefs();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [asking, setAsking] = useState(false);   // "Delete for good?" step
 
   async function toggle() {
     setBusy(true);
@@ -204,6 +205,19 @@ function WigRow({ wig, onEdit, onChanged }) {
       onChanged();
     } catch (e) {
       setError(`Error: ${e.message}`);
+      setBusy(false);
+    }
+  }
+
+  async function deleteForGood() {
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/wigs/${wig.id}/permanent`, { method: 'DELETE' });
+      onChanged();
+    } catch (e) {
+      setError(e.message);          // e.g. "This wig has been ordered before... Hide it instead."
+      setAsking(false);
       setBusy(false);
     }
   }
@@ -221,12 +235,23 @@ function WigRow({ wig, onEdit, onChanged }) {
           {!wig.active && <span className="hidden-tag">Hidden from the shop</span>}
         </div>
       </div>
-      <div className="order-actions">
-        <Button variant="secondary" onClick={() => onEdit(wig)}>Edit</Button>
-        <Button variant="tertiary" status={busy ? 'loading' : 'idle'} error={error} onClick={toggle}>
-          {wig.active ? 'Hide from shop' : 'Show in shop again'}
-        </Button>
-      </div>
+      {asking ? (
+        <div className="delete-ask" role="alertdialog" aria-label="Delete this wig for good?">
+          <p>Delete “{wig.name}” and its photos for good? This cannot be undone.</p>
+          <div className="order-actions">
+            <Button variant="secondary" onClick={() => setAsking(false)}>Keep it</Button>
+            <Button variant="tertiary" status={busy ? 'loading' : 'idle'} onClick={deleteForGood}>Yes, delete</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="order-actions">
+          <Button variant="secondary" onClick={() => onEdit(wig)}>Edit</Button>
+          <Button variant="tertiary" status={busy ? 'loading' : 'idle'} error={error} onClick={toggle}>
+            {wig.active ? 'Hide from shop' : 'Show in shop again'}
+          </Button>
+          <Button variant="tertiary" onClick={() => { setError(''); setAsking(true); }}>Delete</Button>
+        </div>
+      )}
     </li>
   );
 }

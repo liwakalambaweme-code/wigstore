@@ -10,4 +10,6 @@ public interface WishlistItemRepository extends JpaRepository<WishlistItem, Long
     List<WishlistItem> findByUserId(Long userId);
 
     Optional<WishlistItem> findByUserIdAndWigId(Long userId, Long wigId);
+
+    void deleteByWigId(Long wigId);
 }

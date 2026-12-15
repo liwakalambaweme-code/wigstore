@@ -10,4 +10,6 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     List<CartItem> findByUserId(Long userId);
 
     Optional<CartItem> findByUserIdAndWigId(Long userId, Long wigId);
+
+    void deleteByWigId(Long wigId);
 }
