@@ -10,7 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.wigstore.wigstore.dto.ApiDtos.OrderLineRequest;
 
 import java.math.BigDecimal;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -52,6 +54,10 @@ public class OrderService {
         order.setCity(city);
         order.setDeliveryNotes(deliveryNotes);
 
+        // always take stock in wig-id order, so two checkouts can never wait on each other forever
+        cart = new ArrayList<>(cart);
+        cart.sort(Comparator.comparing(c -> c.getWig().getId()));
+
         BigDecimal total = BigDecimal.ZERO;
         for (CartItem cartItem : cart) {
             Wig wig = cartItem.getWig();
@@ -60,7 +66,8 @@ public class OrderService {
             if (!wig.isActive()) {
                 throw new IllegalArgumentException(wig.getName() + " is no longer available");
             }
-            if (cartItem.getQuantity() > wig.getStockQuantity()) {
+            // take the stock in one atomic step: if someone else got there first this returns 0
+            if (wigRepository.takeStock(wig.getId(), cartItem.getQuantity()) == 0) {
                 throw new IllegalArgumentException("Not enough stock for " + wig.getName());
             }
 
@@ -71,8 +78,6 @@ public class OrderService {
             item.setUnitPriceUsd(wig.getPriceUsd());   // price snapshot (the receipt rule)
             order.getItems().add(item);
 
-            wig.setStockQuantity(wig.getStockQuantity() - cartItem.getQuantity());
-            wigRepository.save(wig);
 
             total = total.add(wig.getPriceUsd().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
         }
@@ -126,7 +131,7 @@ public class OrderService {
             throw new IllegalArgumentException("Choose at least one wig");
         }
         // the same wig listed twice becomes one line
-        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        Map<Long, Integer> quantities = new TreeMap<>();
         for (OrderLineRequest line : lines) {
             if (line.wigId() == null || line.quantity() < 1) {
                 throw new IllegalArgumentException("Invalid item in your order");
@@ -146,7 +151,8 @@ public class OrderService {
             if (!wig.isActive()) {
                 throw new IllegalArgumentException(wig.getName() + " is no longer available");
             }
-            if (qty > wig.getStockQuantity()) {
+            // take the stock in one atomic step: if someone else got there first this returns 0
+            if (wigRepository.takeStock(wig.getId(), qty) == 0) {
                 throw new IllegalArgumentException("Not enough stock for " + wig.getName());
             }
 
@@ -157,8 +163,6 @@ public class OrderService {
             item.setUnitPriceUsd(wig.getPriceUsd());   // price snapshot
             order.getItems().add(item);
 
-            wig.setStockQuantity(wig.getStockQuantity() - qty);
-            wigRepository.save(wig);
             total = total.add(wig.getPriceUsd().multiply(BigDecimal.valueOf(qty)));
         }
         order.setTotalUsd(total);
@@ -215,9 +219,7 @@ public class OrderService {
 
     private void restock(Order order) {
         for (OrderItem item : order.getItems()) {
-            Wig wig = item.getWig();
-            wig.setStockQuantity(wig.getStockQuantity() + item.getQuantity());
-            wigRepository.save(wig);
+            wigRepository.returnStock(item.getWig().getId(), item.getQuantity());
         }
     }
 }
