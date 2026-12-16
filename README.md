@@ -168,11 +168,31 @@ To remove seller access, change her role back to **Customer**. A login lasts 12 
 
 ## Removing a wig
 
-Use **Hide** in the Seller tab. The wig leaves the shop, and old orders and receipts stay correct. **Show** brings it back. A photo can be deleted from the wig's Edit form. A full delete is not built yet.
+- **Hide** (safe): the wig leaves the shop, and old orders and receipts stay correct. **Show** brings it back.
+- **Delete** (permanent): removes the wig, its photo rows and its photo files. It is refused with "Hide it instead" if the wig was ever ordered, because old receipts must keep their items.
+- A single photo can be deleted from the wig's Edit form.
 
 ## Payments
 
 Airtel Money and bank payment create a pending payment that the seller confirms. MTN Money and Zamtel Money are not connected yet. The page shows a clear message for them. The bank form checks the card fields on the page but never sends them to the server.
+
+## Prices and kwacha
+
+Prices are stored in dollars. A customer can view them in kwacha. The rate comes from the Bank of Zambia's daily rate (through the free Frankfurter service). It is cached for 10 minutes, saved once a day, and re-fetched fresh when a customer pays in kwacha. If the bank cannot be reached, the last saved rate is used, and the master console unlocks a manual rate. The manual rate is refused while the automatic one works.
+
+## Two buyers, one wig
+
+Stock is taken with a single database step ("reduce by N only if N are left"), so two people can never both get the last piece. An order is all or nothing. If there is not enough, the buyer is told how many are left. Unpaid orders keep their wigs reserved until paid or cancelled.
+
+## Blocking, reviews and the activity log
+
+- **Blocking:** the master console can block a customer or seller. A blocked person cannot log in, and an already logged-in one is signed out on their next action. You cannot block yourself or a master account.
+- **Reviews:** only someone with a paid order can write one, once per order. The seller can hide a review (never deleted).
+- **Activity:** the master console's Activity tab lists problems (rate failures, failed payments, unexpected server errors) with a badge for unseen ones.
+
+## Why it is built this way
+
+See [docs/DECISIONS.md](docs/DECISIONS.md) for every major choice and the reason behind it. Manual test checklist: [test backlog](docs/test-backlog.md).
 
 ## Rules for the repository
 

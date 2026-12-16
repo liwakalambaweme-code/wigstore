@@ -1,0 +1,113 @@
+# Lace Atelier: test backlog
+
+Rule: finish building the system first, then run these. Tick a test when it passes; note the date and what you saw if it fails.
+Status key: [ ] not run, [x] passed, [!] failed (write what happened).
+
+## A. Accounts and roles
+- [ ] A1 Register a customer with a valid name, phone, email and 8+ character password. Expect: logged in, role CUSTOMER.
+- [ ] A2 Register with a 5-character password. Expect: clear error, no account.
+- [ ] A3 Register with an email already used. Expect: "An account with this email already exists".
+- [ ] A4 Log in with a wrong password. Expect: "Wrong email or password" (same message as a wrong email).
+- [ ] A5 Eye button on Log in, Create account and Change password: shows and hides the typing.
+- [ ] A6 Change password: wrong current password, too-short new password, same-as-old password, mismatched confirmation. Each should show its own error.
+- [ ] A7 Change password successfully, log out, log in with the new one; the old one must fail.
+- [ ] A8 Make a customer a seller in the master console; they log out and in; the Seller tab appears.
+- [ ] A9 Seller opens the master console address and tries to sign in. Expect: refused.
+- [ ] A10 A customer opens /seller by typing the address. Expect: sent to the home page.
+
+## B. Blocking
+- [ ] B1 Block a throwaway customer. Expect: "Blocked" tag and Unblock button.
+- [ ] B2 Blocked user tries to log in. Expect: "This account has been blocked".
+- [ ] B3 Blocked user already logged in on a phone or other browser: next action signs them out (token cancelled).
+- [ ] B4 Unblock; they can log in again.
+- [ ] B5 Try to block yourself or another master account. Expect: refused with a message.
+- [ ] B6 Try to change your own role, or demote the only master. Expect: refused.
+- [ ] B7 Block a seller; they can no longer open the Seller dashboard.
+
+## C. Wigs (seller, on her phone)
+- [ ] C1 Add a wig with 3 phone photos. Expect: appears in the shop with its cover photo.
+- [ ] C2 Add a wig with a photo over 5 MB (original size). Expect: shrunk and accepted.
+- [ ] C3 Add a wig with no hair type or a price of 0. Expect: clear error.
+- [ ] C4 Edit price and stock; check the shop shows the new values.
+- [ ] C5 Make a different photo the cover; delete a photo.
+- [ ] C6 Hide a wig: gone from the shop. Show: back.
+- [ ] C7 Real Delete (when built): a wig never ordered is removed with its photo files; an ordered wig refuses with "Hide it instead".
+- [ ] C7b Delete button: asks "Delete for good?" first; "Keep it" cancels; "Yes, delete" on a never-ordered wig removes it, its photo rows and its files in `uploads`; also gone from any cart or wishlist.
+- [ ] C7c Delete on an ordered wig shows "This wig has been ordered before... Hide it instead." and nothing is removed.
+- [ ] C8 Filters in the shop: colour, length, density, hair type, price range, each alone and combined.
+
+## D. Buying and paying
+- [ ] D1 Guest checkout: add to cart, enter details, reach the payment page.
+- [ ] D2 Logged-in checkout with the same flow; the order shows in Account.
+- [ ] D3 Order more than the stock. Expect: "Not enough stock" error.
+- [ ] D4 Stock goes down after an order; goes back up after the order is cancelled.
+- [ ] D5 Airtel Money: request sent, shows "Request sent", the seller confirms, the customer's page flips to Success within about 5 seconds.
+- [ ] D6 Refresh the payment page while waiting. Expect: no second payment request.
+- [ ] D7 Bank option: the expiry (MM/YY) and CVV checks work and are never sent (check the network tab).
+- [ ] D8 MTN and Zamtel show "not available".
+- [ ] D9 Receipt number looks like LA-2026-000001, lists the right items and totals, and opens from Account, Your receipts.
+- [ ] D10 The seller's Receipts tab shows every receipt.
+- [ ] D11 Seller marks an order shipped, then delivered; the customer sees the status.
+- [ ] D12 A customer cannot open another person's order or receipt (change the number in the address).
+- [ ] D13 A guest cannot see an order without the secret token.
+
+## E. Money and settings
+- [ ] E0a Backend log on start: first kwacha request fetches the Bank of Zambia rate; Exchange rate tab shows "Bank of Zambia", a time, "Automatic rate is working", and the form is locked.
+- [ ] E0b Check the number against the bank's own figure: kwacha per $1 = ZMW per EUR / USD per EUR from https://api.frankfurter.dev/v2/providers/boz/rates.
+- [ ] E0c Unplug the internet (or block the address) and press "Check the bank again": it says the automatic rate is not working, shows the last known rate, and unlocks manual entry. Save a rate by hand; shop prices follow it.
+- [ ] E0d Reconnect: within a minute the shop switches back to the bank rate by itself, and manual entry locks again.
+- [ ] E0e With the bank working, try PUT /api/exchange-rate by hand: refused with "manual rate is not allowed".
+- [ ] E0f Shop: switch to kwacha, leave the page open 15+ minutes; the rate refreshes (check the network tab) and all prices use one rate.
+- [ ] E0g Payment page in kwacha: shows "Rate for this payment: $1 = K...", the paid amount and the receipt's rate match.
+- [ ] E0h Restart the backend with the bank unreachable: it falls back to the last saved rate from the database.
+- [ ] E1 (replaced by E0c) manual rate only while the bank fails. Switch Currency to kwacha: prices equal dollars times the rate.
+- [ ] E2 Pay in kwacha; the receipt shows the rate used.
+- [ ] E3 Theme: light, dark and system follow the phone setting.
+- [ ] E4 Settings survive logging out and in.
+
+## F. Notifications and email
+- [ ] F1 A new wig notifies customers who agreed to updates.
+- [ ] F2 A new order and a confirmed payment notify the seller.
+- [ ] F3 The backend console prints the EMAIL lines (real sending is not built yet).
+
+## G. Phone and design
+- [ ] G1 Open the shop on a phone on the same Wi-Fi (the backend must allow that address in CORS). Check every page at phone width.
+- [ ] G2 Buttons: plain text at rest, shadow only when pressed, hovered or focused, no outlines anywhere (also check the master console, filter chips and length tabs).
+- [ ] G3 Slow connection: upload a photo on mobile data and check the error message if it fails.
+
+## H. Safety and housekeeping
+- [ ] H1 Restart the backend; everything is still there (data is in MySQL).
+- [ ] H2 `git status` shows no `application.properties`, `uploads/` or passwords before every push.
+- [ ] H3 Rotate the JWT secret and change the admin password after any accidental exposure.
+- [ ] H4 Back up the database (`mysqldump`) before any manual SQL.
+
+## I. Reviews (server)
+- [ ] I1 A visitor who has not paid sees "Reviews can be written after you have made a purchase" and no Write button.
+- [ ] I2 Guest: buy, seller confirms payment, open Reviews on the same browser: Write a review appears; post one; it shows for everyone (also in a private window).
+- [ ] I3 The same purchase cannot review twice: after posting, the form closes and a second attempt is refused.
+- [ ] I4 Logged-in customer with a paid order can post; with no paid order cannot.
+- [ ] I5 Too short name or text, or over 600 characters: clear error under the button.
+- [ ] I6 Seller dashboard, Reviews tab: Hide removes it from the public page; Show brings it back; nothing is deleted.
+- [ ] I7 A customer cannot open /api/reviews/manage (403) and a guest with a wrong token cannot post.
+
+## J. Activity log (master console)
+- [ ] J1 Stop the internet and press "Check the bank again": a Warning "rate could not be fetched" appears once (not repeated), and the Activity tab shows a badge.
+- [ ] J2 Reconnect: an Info "rate is working again" appears.
+- [ ] J3 Set a manual rate while the bank is down: an Info line records it.
+- [ ] J4 A payment that the provider answers FAILED, or that staff mark failed, appears as Error or Warning.
+- [ ] J5 Cause an unexpected server error (for example stop MySQL and open the shop): an Error appears in Activity with the route that failed. (Start MySQL again afterwards.)
+- [ ] J6 Mark as seen and Mark everything as seen clear the badge; filters All, Errors, Warnings and Info work.
+- [ ] J7 A seller or customer cannot call /api/admin/system-events (403).
+
+## K. Two buyers, one wig (stock guard)
+- [ ] K1 Set a wig to stock 1. Open the shop in two browsers (one normal, one private window), put that wig in both carts, get both to the final Place order button, then press it in both as close together as you can. Expect: exactly one order is created; the other shows "Not enough stock for <wig>". Stock ends at 0, never -1.
+- [ ] K2 Repeat K1 five times (reset stock to 1 each time). It must never produce two orders.
+- [ ] K3 Stock 2, two buyers each want 2: one succeeds, the other is refused with "sold out", stock is 0.
+- [ ] K3b Stock 1, someone orders 3: refused with "only 1 left, and you asked for 3. Please lower the quantity", and lowering to 1 works.
+- [ ] K4 Stock 3, two buyers want 2 each: one succeeds, stock ends at 1.
+- [ ] K5 An order with two wigs where the second is out of stock: the whole order is refused and the first wig's stock is NOT reduced (all or nothing).
+- [ ] K6 Cancel a pending order: stock goes up by exactly the ordered quantity, once. Cancelling it again is refused.
+- [ ] K7 Hide a wig while someone has it in the cart: checkout says "no longer available".
+- [ ] K8 Known limit: a PENDING (unpaid) order keeps its wigs reserved until paid or cancelled. Check the seller can cancel an old unpaid order to free the stock.
+
+## Add new tests here as features are built
