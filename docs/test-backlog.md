@@ -14,7 +14,7 @@ Status key: [ ] not run, [x] passed, [!] failed (write what happened).
 - [ ] A3f Name with a number or symbol (John2, Mary_). Expect: "Your name can only have letters". Mary-Ann and O'Brien are accepted.
 - [ ] A3g Password of 7 characters and of 19 characters. Expect: both refused with "between 8 and 18"; 8 and 18 work. Same on Change password.
 - [ ] A3h Settings: change your phone to one another account uses. Expect: "Another account already uses this phone number".
-- [ ] A4 Log in with a wrong password. Expect: "Wrong email or password" (same message as a wrong email).
+- [ ] A4 Log in with an email that has no account. Expect: "No account exists with this email". Log in with a real email and a wrong password. Expect: "Wrong password. Please try again."
 - [ ] A5 Eye button on Log in, Create account and Change password: shows and hides the typing.
 - [ ] A6 Change password: wrong current password, too-short new password, same-as-old password, mismatched confirmation. Each should show its own error.
 - [ ] A7 Change password successfully, log out, log in with the new one; the old one must fail.

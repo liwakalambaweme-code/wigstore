@@ -42,6 +42,12 @@ Format: **Decision**, **Why**, **Trade-off**, **Later**.
 - **Why:** we never store or can recover a real password. A signed token lets the server trust the role without a database lookup on every request.
 - **Trade-off:** a role change only applies after the next login (or after 12 hours), which the README mentions.
 
+### 2.3b Login tells you when the email has no account
+- **Decision:** logging in with an email that has no account says "No account exists with this email". A real email with the wrong password says "Wrong password".
+- **Why:** the shop's customers are ordinary people typing on phones, and a clear message ("you made a typo, or you never signed up") helps them far more than a vague "wrong email or password".
+- **Trade-off:** anyone can now find out whether an email has an account by trying it. Sign-up already reveals this ("An account with this email already exists"), so it adds little, but it is a known trade-off that banks and big sites usually avoid.
+- **Later:** if abuse appears, limit how many login tries one address can make per minute, or go back to one vague message.
+
 ### 2.4 Blocking is checked against the database every time
 - **Decision:** `BlockedUserFilter` looks the user up on every request that has a token. A blocked or missing user gets a 403 and the shop signs them out.
 - **Why:** with a plain token, a blocked person would keep working for up to 12 hours. The seller needs blocking to take effect at once.

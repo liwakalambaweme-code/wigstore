@@ -43,13 +43,16 @@ public class UserService {
     }
 
     public User authenticate(String email, String rawPassword) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("Wrong email or password"));
-        if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
-            throw new IllegalArgumentException("Wrong email or password");
-        }
+        String typed = email == null ? "" : email.trim();
+        User user = userRepository.findByEmail(typed)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No account exists with this email. Check the spelling, or create an account."));
         if (user.isDeleted()) {
-            throw new IllegalArgumentException("Wrong email or password");
+            throw new IllegalArgumentException(
+                    "No account exists with this email. Check the spelling, or create an account.");
+        }
+        if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Wrong password. Please try again.");
         }
         if (user.isBlocked()) {
             throw new IllegalArgumentException("This account has been blocked. Please contact the shop.");
