@@ -12,4 +12,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findAllByOrderByCreatedAtDesc();
 
     boolean existsByOrderId(Long orderId);
+
+    // every review written for this customer's orders (used when an account is wiped)
+    List<Review> findByOrderCustomerId(Long customerId);
 }

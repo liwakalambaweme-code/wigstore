@@ -1,0 +1,11 @@
+/* the "you have an unpaid order" bar */
+.pending-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 1rem);
+  margin-bottom: clamp(0.75rem, 3vw, 1.25rem);
+}
+.pending-bar .pending-text { flex: 1 1 14rem; }
+.pending-bar .pending-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.pending-bar .error { flex-basis: 100%; margin: 0; }

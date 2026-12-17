@@ -22,11 +22,15 @@ public class UserService {
     @Transactional
     public User register(String name, String email, String phoneNumber,
                          String rawPassword, boolean emailConsent) {
-        if (rawPassword == null || rawPassword.length() < 8) {
-            throw new IllegalArgumentException("Password must be at least 8 characters");
-        }
+        name = InputRules.name(name);
+        email = InputRules.email(email);
+        phoneNumber = InputRules.phone(phoneNumber);
+        InputRules.password(rawPassword);
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("An account with this email already exists");
+        }
+        if (userRepository.existsByPhoneNumber(phoneNumber)) {
+            throw new IllegalArgumentException("An account with this phone number already exists");
         }
         User user = new User();
         user.setName(name);
@@ -44,8 +48,17 @@ public class UserService {
         if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new IllegalArgumentException("Wrong email or password");
         }
+        if (user.isDeleted()) {
+            throw new IllegalArgumentException("Wrong email or password");
+        }
         if (user.isBlocked()) {
             throw new IllegalArgumentException("This account has been blocked. Please contact the shop.");
+        }
+        // changed their mind within the grace period: logging in cancels the deletion
+        if (user.getDeletionRequestedAt() != null) {
+            user.setDeletionRequestedAt(null);
+            user.setRestoredOnLogin(true);
+            userRepository.save(user);
         }
         return user;
     }
@@ -61,8 +74,12 @@ public class UserService {
                               Currency preferredCurrency, ThemePreference theme,
                               boolean emailConsent) {
         User user = getUser(userId);
-        user.setName(name);
-        user.setPhoneNumber(phoneNumber);
+        String cleanPhone = InputRules.phone(phoneNumber);
+        if (userRepository.existsByPhoneNumberAndIdNot(cleanPhone, userId)) {
+            throw new IllegalArgumentException("Another account already uses this phone number");
+        }
+        user.setName(InputRules.name(name));
+        user.setPhoneNumber(cleanPhone);
         user.setPreferredCurrency(preferredCurrency);
         user.setTheme(theme);
         user.setEmailConsent(emailConsent);
@@ -116,9 +133,7 @@ public class UserService {
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new IllegalArgumentException("Your current password is wrong");
         }
-        if (newPassword == null || newPassword.length() < 8) {
-            throw new IllegalArgumentException("The new password must be at least 8 characters");
-        }
+        InputRules.password(newPassword);
         if (newPassword.equals(currentPassword)) {
             throw new IllegalArgumentException("The new password must be different from the current one");
         }

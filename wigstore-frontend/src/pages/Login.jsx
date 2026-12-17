@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PasswordField from '../components/PasswordField';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const notice = useLocation().state?.notice;   // e.g. "your account is scheduled for deletion"
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,7 +19,9 @@ export default function Login() {
     setError('');
     try {
       await login(form.email, form.password);
-      navigate('/');
+      let restored = false;
+      try { restored = !!sessionStorage.getItem('la-restored'); } catch { /* ignore */ }
+      navigate(restored ? '/account' : '/');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -29,6 +32,7 @@ export default function Login() {
   return (
     <section className="panel form-panel">
       <h1>Log in</h1>
+      {notice && <p role="status">{notice}</p>}
       <form className="form" onSubmit={submit}>
         <div className="field">
           <label htmlFor="email">Email</label>

@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import PendingOrderBanner from './PendingOrderBanner';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { useCart } from '../context/CartContext';
@@ -67,6 +68,7 @@ export default function Layout() {
       </header>
 
       <main>
+        <PendingOrderBanner />
         <Outlet />
       </main>
 

@@ -20,10 +20,8 @@ public class SubscriberService {
     // "keep my email for updates": works for guests and for people who have an account
     @Transactional
     public void subscribe(String email, String name) {
-        if (email == null || !email.contains("@")) {
-            throw new IllegalArgumentException("A valid email is required");
-        }
-        String clean = email.trim().toLowerCase();
+        email = InputRules.email(email);
+        String clean = email.toLowerCase();
 
         userRepository.findByEmail(email.trim()).ifPresent(u -> {
             u.setEmailConsent(true);

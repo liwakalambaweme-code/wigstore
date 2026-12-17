@@ -27,12 +27,12 @@ public class AuthController {
     public AuthResponse register(@RequestBody RegisterRequest r) {
         User user = userService.register(
                 r.name(), r.email(), r.phoneNumber(), r.password(), r.emailConsent());
-        return new AuthResponse(tokenService.createToken(user), mapper.toUser(user));
+        return new AuthResponse(tokenService.createToken(user), mapper.toUser(user), false);
     }
 
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest r) {
         User user = userService.authenticate(r.email(), r.password());
-        return new AuthResponse(tokenService.createToken(user), mapper.toUser(user));
+        return new AuthResponse(tokenService.createToken(user), mapper.toUser(user), user.isRestoredOnLogin());
     }
 }

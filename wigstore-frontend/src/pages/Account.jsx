@@ -52,13 +52,13 @@ function ChangePassword() {
                  value={form.currentPassword} onChange={set('currentPassword')} />
         </div>
         <div className="field">
-          <label htmlFor="cp-new">New password (8 or more characters)</label>
-          <PasswordField id="cp-new" autoComplete="new-password" minLength={8} required
+          <label htmlFor="cp-new">New password (8 to 18 characters)</label>
+          <PasswordField id="cp-new" autoComplete="new-password" minLength={8} maxLength={18} required
                  value={form.newPassword} onChange={set('newPassword')} />
         </div>
         <div className="field">
           <label htmlFor="cp-again">New password again</label>
-          <PasswordField id="cp-again" autoComplete="new-password" minLength={8} required
+          <PasswordField id="cp-again" autoComplete="new-password" minLength={8} maxLength={18} required
                  value={form.again} onChange={set('again')} />
         </div>
         {error && <p className="error" role="alert">{error}</p>}
@@ -69,11 +69,66 @@ function ChangePassword() {
   );
 }
 
+function DeleteAccount({ onDone }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api('/api/users/me/deletion', { method: 'POST', body: { password } });
+      onDone(res.deleteOn);
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Bad connection. Try again.' : err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return <button className="btn secondary" onClick={() => setOpen(true)}>Delete account</button>;
+  }
+  return (
+    <section className="panel form-panel">
+      <h2>Delete account</h2>
+      <p>
+        Your account will be switched off and deleted after 14 days. If you change your mind,
+        just log in again before then and everything will still be here. After 14 days your
+        name, email, phone number and saved items are erased for good. Orders you made stay in
+        the shop's records without your name.
+      </p>
+      <form className="form" onSubmit={submit}>
+        <div className="field">
+          <label htmlFor="del-password">Enter your password to confirm</label>
+          <PasswordField id="del-password" autoComplete="current-password" required
+                 value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn" disabled={busy}>{busy ? 'Deleting…' : 'Delete my account'}</button>
+        <button type="button" className="btn secondary"
+                onClick={() => { setOpen(false); setError(''); setPassword(''); }}>Keep my account</button>
+      </form>
+    </section>
+  );
+}
+
 export default function Account() {
   const { user, ready, logout } = useAuth();
   const { money } = usePrefs();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
+  // set by AuthContext when this login cancelled a pending deletion (shown once)
+  const [restored] = useState(() => {
+    try {
+      const v = sessionStorage.getItem('la-restored');
+      if (v) sessionStorage.removeItem('la-restored');
+      return !!v;
+    } catch { return false; }
+  });
 
   useEffect(() => {
     if (user) api('/api/orders').then(setOrders).catch(() => {});
@@ -85,6 +140,7 @@ export default function Account() {
   return (
     <>
       <h1>Account</h1>
+      {restored && <p role="status">Welcome back! Your account deletion has been cancelled and everything is as you left it.</p>}
       <section className="panel">
         <div>{user.name}</div>
         <div className="wig-meta">{user.email} · {user.phoneNumber}</div>
@@ -107,6 +163,13 @@ export default function Account() {
       {user.role !== 'CUSTOMER' && <Link className="btn" to="/seller">Seller dashboard</Link>}
       <Link className="btn secondary" to="/receipts">Your receipts</Link>
       <ChangePassword />
+      {user.role === 'CUSTOMER' && (
+        <DeleteAccount onDone={(deleteOn) => {
+          logout();
+          const day = new Date(deleteOn).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+          navigate('/login', { state: { notice: `Your account is scheduled for deletion on ${day}. Log in again before then to keep it.` } });
+        }} />
+      )}
       <button className="btn secondary" onClick={() => { logout(); navigate('/'); }}>Log out</button>
     </>
   );

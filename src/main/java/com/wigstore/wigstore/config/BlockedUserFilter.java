@@ -16,7 +16,7 @@ import java.util.Optional;
 
 // A token lasts 12 hours, so blocking someone must also cancel tokens they already hold.
 // On every request that carries a valid token we look the user up and refuse if they are
-// blocked (or no longer exist).
+// blocked, waiting to be deleted, or no longer exist.
 public class BlockedUserFilter extends OncePerRequestFilter {
 
     private final UserRepository userRepository;
@@ -31,11 +31,12 @@ public class BlockedUserFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth instanceof JwtAuthenticationToken) {
             Optional<User> user = userRepository.findById(Long.valueOf(auth.getName()));
-            if (user.isEmpty() || user.get().isBlocked()) {
+            if (user.isEmpty() || user.get().isBlocked() || user.get().isDeleted()
+                    || user.get().getDeletionRequestedAt() != null) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.setContentType("application/json");
                 response.getWriter().write(
-                        "{\"error\":\"This account has been blocked or no longer exists\",\"blocked\":true}");
+                        "{\"error\":\"This account is blocked, scheduled for deletion, or no longer exists\",\"blocked\":true}");
                 return;
             }
         }

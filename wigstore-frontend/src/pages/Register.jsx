@@ -32,14 +32,14 @@ export default function Register() {
       <p className="wig-meta">You can also check out without one.</p>
       <form className="form" onSubmit={submit}>
         <div className="field"><label htmlFor="name">Name</label>
-          <input id="name" required autoComplete="name" value={form.name} onChange={set('name')} /></div>
+          <input id="name" required autoComplete="name" pattern="[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F '\-]*" title="Letters only (spaces, hyphens and apostrophes are fine)" value={form.name} onChange={set('name')} /></div>
         <div className="field"><label htmlFor="phone">Phone</label>
           <input id="phone" type="tel" required autoComplete="tel" inputMode="tel"
                  value={form.phoneNumber} onChange={set('phoneNumber')} /></div>
         <div className="field"><label htmlFor="email">Email</label>
-          <input id="email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></div>
-        <div className="field"><label htmlFor="password">Password (8+ characters)</label>
-          <PasswordField id="password" required minLength={8} autoComplete="new-password"
+          <input id="email" type="email" required autoComplete="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" title="Enter a full email address, like name@gmail.com" value={form.email} onChange={set('email')} /></div>
+        <div className="field"><label htmlFor="password">Password (8 to 18 characters)</label>
+          <PasswordField id="password" required minLength={8} maxLength={18} autoComplete="new-password"
                  value={form.password} onChange={set('password')} /></div>
         <label className="check-row">
           <input type="checkbox" checked={form.emailConsent}

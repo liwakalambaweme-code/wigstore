@@ -7,6 +7,13 @@ Status key: [ ] not run, [x] passed, [!] failed (write what happened).
 - [ ] A1 Register a customer with a valid name, phone, email and 8+ character password. Expect: logged in, role CUSTOMER.
 - [ ] A2 Register with a 5-character password. Expect: clear error, no account.
 - [ ] A3 Register with an email already used. Expect: "An account with this email already exists".
+- [ ] A3b Register with an email missing the ending (user@gmail, no .com). Expect: refused, both by the browser and by the server (if you send it by hand).
+- [ ] A3c Register with a phone number like 12345 or letters. Expect: "Please enter a valid phone number". 097 1234567, +260 971 234 567 and 097-123-4567 are accepted.
+- [ ] A3d Guest checkout and the "keep me updated" box also refuse an email without a dot ending.
+- [ ] A3e Register with a phone number already used by another account (also typed differently, like 0971234567 vs +260 97 1234567). Expect: "An account with this phone number already exists".
+- [ ] A3f Name with a number or symbol (John2, Mary_). Expect: "Your name can only have letters". Mary-Ann and O'Brien are accepted.
+- [ ] A3g Password of 7 characters and of 19 characters. Expect: both refused with "between 8 and 18"; 8 and 18 work. Same on Change password.
+- [ ] A3h Settings: change your phone to one another account uses. Expect: "Another account already uses this phone number".
 - [ ] A4 Log in with a wrong password. Expect: "Wrong email or password" (same message as a wrong email).
 - [ ] A5 Eye button on Log in, Create account and Change password: shows and hides the typing.
 - [ ] A6 Change password: wrong current password, too-short new password, same-as-old password, mismatched confirmation. Each should show its own error.
@@ -108,6 +115,30 @@ Status key: [ ] not run, [x] passed, [!] failed (write what happened).
 - [ ] K5 An order with two wigs where the second is out of stock: the whole order is refused and the first wig's stock is NOT reduced (all or nothing).
 - [ ] K6 Cancel a pending order: stock goes up by exactly the ordered quantity, once. Cancelling it again is refused.
 - [ ] K7 Hide a wig while someone has it in the cart: checkout says "no longer available".
-- [ ] K8 Known limit: a PENDING (unpaid) order keeps its wigs reserved until paid or cancelled. Check the seller can cancel an old unpaid order to free the stock.
+- [ ] K8 Known limit: a PENDING (unpaid) order keeps its wigs reserved until paid or cancelled. The customer can now cancel it (M3), and the seller can cancel any order to free the stock.
+
+## L. Deleting an account (customers)
+Tip: to test the 14 days quickly, run the backend with the environment variable APP_ACCOUNT_DELETION_DAYS set to 0, or back-date the request in MySQL (see the note under L6).
+- [ ] L1 Account page, Delete account: shows the 14 day explanation and asks for the password. A wrong password is refused ("Your password is wrong") and nothing changes.
+- [ ] L2 Right password: you are logged out and the Log in page says the account is scheduled for deletion, with the date.
+- [ ] L3 Log in again before the date: the Account page says "Welcome back, your deletion has been cancelled", and your orders, cart and wish list are all still there.
+- [ ] L4 After a delete request, a second device or browser that was still logged in is signed out on its next action.
+- [ ] L5 A customer with an order that is Pending, Paid or Shipped cannot delete ("You still have an order in progress"). After it is delivered or cancelled, deleting works.
+- [ ] L6 Wipe after the grace period: request a deletion, then in MySQL run UPDATE users SET deletion_requested_at = NOW() - INTERVAL 15 DAY WHERE email='...'; wait for the hourly job (it also runs 1 minute after the backend starts). Expect: name "Deleted account", email deleted-<id>@deleted.invalid, phone deleted-<id>, cart and wish list empty, no row in subscribers, their review (if any) now says "Former customer", old orders and receipts still open for the seller.
+- [ ] L7 The old email and phone number can now be used to create a new account.
+- [ ] L8 Logging in with the old email and password after the wipe fails with "Wrong email or password".
+- [ ] L9 A seller or master account has no Delete button; calling the endpoint by hand is refused.
+- [ ] L10 The Activity tab shows "asked to be deleted" and "was wiped" lines (account number only, no names).
+
+## M. Unpaid orders: pay later or cancel
+- [ ] M1 Checkout, then leave the payment page (press Back or open the Shop). Expect: an "You have an unpaid order" bar at the top of every page, with Pay now and Cancel order.
+- [ ] M2 Pay now takes you back to the payment page for the same order and amount (and does not make a second order).
+- [ ] M3 Cancel order asks "Cancel this order?"; Keep it closes the question; Yes, cancel removes the bar, sets the order to Cancelled in Account, and puts the wig stock back (check the stock in the Seller tab).
+- [ ] M4 Same flow as a guest (not logged in): bar shows, Pay now works, Cancel works. A wrong token cannot cancel (call the guest cancel address by hand).
+- [ ] M5 After you start an Airtel or bank payment (waiting for the seller), Cancel order is refused with "Your payment is already with the shop. Please contact the shop".
+- [ ] M6 After the seller confirms the payment, the bar disappears by itself.
+- [ ] M7 Two unpaid orders: cancelling one shows the other.
+- [ ] M8 Deleting an account (L5) is possible after the unpaid order is cancelled.
+- [ ] M9 The bar fits at phone width and the buttons follow the plain-text style.
 
 ## Add new tests here as features are built

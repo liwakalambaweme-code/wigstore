@@ -78,7 +78,7 @@ export default function Checkout() {
             <div className="field"><label htmlFor="name">Name</label>
               <input id="name" required autoComplete="name" value={form.name} onChange={set('name')} /></div>
             <div className="field"><label htmlFor="email">Email (your receipt is sent here)</label>
-              <input id="email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></div>
+              <input id="email" type="email" required autoComplete="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" title="Enter a full email address, like name@gmail.com" value={form.email} onChange={set('email')} /></div>
             <div className="field"><label htmlFor="phone">Phone</label>
               <input id="phone" type="tel" required autoComplete="tel" inputMode="tel" value={form.phone} onChange={set('phone')} /></div>
           </>

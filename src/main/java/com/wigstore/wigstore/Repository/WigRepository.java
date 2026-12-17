@@ -31,4 +31,8 @@ public interface WigRepository extends JpaRepository<Wig, Long> {
     @Modifying
     @Query("update Wig w set w.stockQuantity = w.stockQuantity + :qty where w.id = :id")
     int returnStock(@Param("id") Long id, @Param("qty") int qty);
+
+    // fresh stock number straight from the database (used to tell a buyer how many are left)
+    @Query("select w.stockQuantity from Wig w where w.id = :id")
+    Integer findStockById(@Param("id") Long id);
 }

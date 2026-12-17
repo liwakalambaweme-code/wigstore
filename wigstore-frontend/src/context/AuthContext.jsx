@@ -18,6 +18,8 @@ export function AuthProvider({ children }) {
 
   function accept(res) {
     tokenStore.set(res.token);
+    // logging in again cancelled a pending account deletion: remember it so the Account page can say so
+    if (res.restored) { try { sessionStorage.setItem('la-restored', '1'); } catch { /* ignore */ } }
     setUser(res.user);
     return res.user;
   }

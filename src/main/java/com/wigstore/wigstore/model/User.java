@@ -17,7 +17,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
+    // one phone number, one account
+    @Column(nullable = false, unique = true)
     private String phoneNumber;
 
     @Column(nullable = false)
@@ -37,6 +38,16 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private ThemePreference theme = ThemePreference.SYSTEM;
+
+    // set when the owner asks to delete the account; the account is wiped after the grace period
+    private LocalDateTime deletionRequestedAt;
+
+    // true once the personal details have been wiped (the row stays so old orders keep working)
+    private boolean deleted = false;
+
+    // not saved in the database: tells the login answer that a pending deletion was just cancelled
+    @Transient
+    private boolean restoredOnLogin = false;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -69,5 +80,14 @@ public class User {
     public ThemePreference getTheme() { return theme; }
     public void setTheme(ThemePreference theme) { this.theme = theme; }
 
-        public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getDeletionRequestedAt() { return deletionRequestedAt; }
+    public void setDeletionRequestedAt(LocalDateTime deletionRequestedAt) { this.deletionRequestedAt = deletionRequestedAt; }
+
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
+
+    public boolean isRestoredOnLogin() { return restoredOnLogin; }
+    public void setRestoredOnLogin(boolean restoredOnLogin) { this.restoredOnLogin = restoredOnLogin; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

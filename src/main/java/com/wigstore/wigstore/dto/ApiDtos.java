@@ -85,5 +85,8 @@ public final class ApiDtos {
     public record NotificationResponse(Long id, NotificationType type, String message,
                                        boolean seen, LocalDateTime createdAt) {}
     public record RateRequest(BigDecimal usdToZmw) {}
-    public record AuthResponse(String token, UserResponse user) {}
+    // restored = true when this login cancelled a pending account deletion
+    public record AuthResponse(String token, UserResponse user, boolean restored) {}
+    public record DeleteAccountRequest(String password) {}
+    public record DeletionScheduledResponse(java.time.LocalDateTime deleteOn) {}
 }

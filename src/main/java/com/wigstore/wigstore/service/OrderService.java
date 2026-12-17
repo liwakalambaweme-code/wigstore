@@ -24,17 +24,20 @@ public class OrderService {
     private final CartItemRepository cartItemRepository;
     private final WigRepository wigRepository;
     private final UserRepository userRepository;
+    private final PaymentRepository paymentRepository;
     private final ApplicationEventPublisher events;
 
     public OrderService(OrderRepository orderRepository,
                         CartItemRepository cartItemRepository,
                         WigRepository wigRepository,
                         UserRepository userRepository,
+                        PaymentRepository paymentRepository,
                         ApplicationEventPublisher events) {
         this.orderRepository = orderRepository;
         this.cartItemRepository = cartItemRepository;
         this.wigRepository = wigRepository;
         this.userRepository = userRepository;
+        this.paymentRepository = paymentRepository;
         this.events = events;
     }
 
@@ -68,7 +71,7 @@ public class OrderService {
             }
             // take the stock in one atomic step: if someone else got there first this returns 0
             if (wigRepository.takeStock(wig.getId(), cartItem.getQuantity()) == 0) {
-                throw new IllegalArgumentException("Not enough stock for " + wig.getName());
+                throw notEnoughStock(wig, cartItem.getQuantity());
             }
 
             OrderItem item = new OrderItem();
@@ -105,9 +108,9 @@ public class OrderService {
     public Order placeGuestOrder(String name, String email, String phone,
                                  List<OrderLineRequest> lines,
                                  String deliveryAddress, String city, String deliveryNotes) {
-        if (name == null || name.isBlank()) throw new IllegalArgumentException("Your name is required");
-        if (email == null || !email.contains("@")) throw new IllegalArgumentException("A valid email is required");
-        if (phone == null || phone.isBlank()) throw new IllegalArgumentException("A phone number is required");
+        name = InputRules.name(name);
+        email = InputRules.email(email);
+        phone = InputRules.phone(phone);
 
         Order order = new Order();
         order.setGuestName(name.trim());
@@ -153,7 +156,7 @@ public class OrderService {
             }
             // take the stock in one atomic step: if someone else got there first this returns 0
             if (wigRepository.takeStock(wig.getId(), qty) == 0) {
-                throw new IllegalArgumentException("Not enough stock for " + wig.getName());
+                throw notEnoughStock(wig, qty);
             }
 
             OrderItem item = new OrderItem();
@@ -211,10 +214,41 @@ public class OrderService {
     @Transactional
     public Order cancelOwnOrder(Long orderId, Long userId) {
         Order order = getOrderForCustomer(orderId, userId);
+        requireCancellable(order);
+        return updateStatus(orderId, OrderStatus.CANCELLED);
+    }
+
+    // a guest cancels with the secret token they were given at checkout
+    @Transactional
+    public Order cancelGuestOrder(Long orderId, String token) {
+        Order order = getGuestOrder(orderId, token);
+        requireCancellable(order);
+        return updateStatus(orderId, OrderStatus.CANCELLED);
+    }
+
+    // The customer may only cancel an order that is still unpaid AND has no payment waiting for the
+    // seller. If money may already be on its way, only the shop can cancel (and refund).
+    private void requireCancellable(Order order) {
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new IllegalArgumentException("Only unpaid orders can be cancelled");
         }
-        return updateStatus(orderId, OrderStatus.CANCELLED);
+        for (Payment payment : paymentRepository.findByOrderId(order.getId())) {
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                throw new IllegalArgumentException(
+                        "Your payment is already with the shop. Please contact the shop if you want to cancel this order.");
+            }
+        }
+    }
+
+    // a friendly message that says how many are really left
+    private IllegalArgumentException notEnoughStock(Wig wig, int wanted) {
+        Integer left = wigRepository.findStockById(wig.getId());
+        if (left == null || left <= 0) {
+            return new IllegalArgumentException(wig.getName() + " has just sold out");
+        }
+        return new IllegalArgumentException("Not enough stock for " + wig.getName()
+                + ": only " + left + " left, and you asked for " + wanted
+                + ". Please lower the quantity and try again.");
     }
 
     private void restock(Order order) {

@@ -151,7 +151,36 @@ Format: **Decision**, **Why**, **Trade-off**, **Later**.
 
 ---
 
-## 9. Known gaps (honest list)
+## 9. Sign-up rules and deleting accounts
+
+### 9.1 One shared set of input rules
+- **Decision:** `InputRules` holds the rules for email, phone, name and password, and sign-up, checkout, settings and the update list all use it. Names are letters only (spaces, hyphens and apostrophes are allowed between parts, so Mary-Ann and O'Brien work). Passwords are 8 to 18 characters. Emails need a proper ending like .com. Phones need 9 to 15 digits.
+- **Why:** the browser's own email check lets `user@gmail` through, and a browser check can be skipped by anyone sending a request by hand. The server is the real gatekeeper, the form is only a courtesy that gives faster feedback.
+- **Phone numbers have one standard form** (no spaces, +260 or 260 becomes 0). *Why:* otherwise `097 1234567` and `0971234567` look like two different numbers and the duplicate check would be useless.
+
+### 9.2 One phone number, one account
+- **Decision:** the phone column is unique in the database, and the server also checks before saving to give a friendly message.
+- **Why:** the seller phones customers, and the same number on two accounts causes mix-ups. The friendly check gives a clear message, and the database rule is the safety net if two sign-ups happen at the same instant.
+- **Trade-off:** existing numbers must be tidied and any duplicates fixed before the rule can be added.
+
+### 9.3 Account deletion with a 14 day grace period
+- **Decision:** a customer enters their password to ask for deletion. The account is switched off, and logging in again within 14 days cancels it. After 14 days a background job (hourly) wipes the personal details. The days are set by `app.account.deletion-days` (default 14) so it can be tested quickly.
+- **Why the password:** a stolen or left-open phone should not be able to erase someone's account.
+- **Why a grace period:** people change their minds, and an attacker's deletion can be undone by the real owner logging in.
+- **Why we overwrite the row instead of deleting it:** old orders and receipts point at the user, and the seller needs them for her records. Name, email, phone and password are replaced with placeholders (`Deleted account`, `deleted-<id>@deleted.invalid`, `deleted-<id>`, a random password nobody knows). The database does not allow those four columns to be empty, so placeholders are used instead of NULL. Cart, wish list and the updates subscription are removed, and reviews stay but show "Former customer".
+- **What stays:** the delivery address and details written on past orders stay with the order, as business records.
+- **Not allowed to delete here:** sellers and master accounts (losing them could lock the shop), and customers with an order that is pending, paid or shipped (the seller still has to deliver).
+- **Other devices:** while a deletion is pending, a login token on another device stops working on its next request, same as a blocked account.
+- **Later:** a stricter legal-style wipe of order addresses after a set number of years, and an email that confirms the deletion request.
+
+### 9.4 Cancelling an unpaid order
+- **Decision:** while a customer has an unpaid order, a bar at the top of every page offers **Pay now** (back to the payment page) and **Cancel order**. Logged-in customers use their account, guests use the secret token from checkout.
+- **Why:** before this, a customer who left the payment page could neither finish paying nor release the wig, and the stock stayed reserved. It also blocked account deletion.
+- **Rule:** a customer can cancel only while the order is unpaid AND no payment is waiting for the seller. *Why:* if a mobile money request or bank payment is already with the shop, money may be on its way, so only the shop should cancel (and refund). The customer is told to contact the shop.
+- **Stock:** cancelling puts the wigs back on the shelf in one step (see section 5).
+- **Later:** automatically cancel orders left unpaid after a set time.
+
+## 10. Known gaps (honest list)
 
 - Real email sending (emails are printed in the backend console).
 - Real Airtel, MTN and Zamtel integrations (need merchant accounts).
