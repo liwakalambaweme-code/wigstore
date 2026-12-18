@@ -141,4 +141,15 @@ Tip: to test the 14 days quickly, run the backend with the environment variable 
 - [ ] M8 Deleting an account (L5) is possible after the unpaid order is cancelled.
 - [ ] M9 The bar fits at phone width and the buttons follow the plain-text style.
 
+## N. Order progress meter (Account page)
+- [ ] N1 An order that is waiting with no payment started: the line is nearly empty and has no words.
+- [ ] N2 Start an Airtel or bank payment: the line says "Processing payment".
+- [ ] N3 The seller presses Confirm payment received: the line fills to the first dot and says only "Payment received".
+- [ ] N4 The seller presses Mark as shipped: the line fills to the second dot and says "Shipped" with "In transit" under it.
+- [ ] N5 The seller presses Mark as delivered: the line fills to the last dot and says "Delivered", then "How was it? Write a review" appears (only if you are allowed to review).
+- [ ] N6 A cancelled order shows "Cancelled" and no line.
+- [ ] N7 Leave the Account page open while the seller changes the status: within about 30 seconds the line moves by itself.
+- [ ] N8 Check on a phone (narrow screen), in light and dark mode: no words cut off at the edges, no sideways scrolling.
+- [ ] N9 After you write the review, the "Write a review" prompt no longer shows for that order.
+
 ## Add new tests here as features are built

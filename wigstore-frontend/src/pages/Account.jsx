@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import PasswordField from '../components/PasswordField';
+import OrderTracker from '../components/OrderTracker';
 
 function ChangePassword() {
   const [open, setOpen] = useState(false);
@@ -131,7 +132,7 @@ export default function Account() {
   });
 
   useEffect(() => {
-    if (user) api('/api/orders').then(setOrders).catch(() => {});
+    if (!user) return undefined; const load = () => api('/api/orders').then(setOrders).catch(() => {}); load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [user]);
 
   if (!ready) return null;
@@ -156,6 +157,7 @@ export default function Account() {
               <div className="line-name">Order #{o.id} · {o.status}</div>
               <div className="wig-meta">{o.items.map((i) => `${i.quantity}× ${i.wigName}`).join(', ')}</div>
               <div>{money(o.totalUsd)}</div>
+              <OrderTracker order={o} />
             </div>
           </li>
         ))}

@@ -186,6 +186,13 @@ Format: **Decision**, **Why**, **Trade-off**, **Later**.
 - **Stock:** cancelling puts the wigs back on the shelf in one step (see section 5).
 - **Later:** automatically cancel orders left unpaid after a set time.
 
+### 9.5 The order progress meter
+- **Decision:** each order on the Account page has a thin line with three dots (Payment received, Shipped, Delivered). The line fills to where the order has got to, and only that stage's words are shown. Before the money is confirmed it says "Processing payment" (once a payment has been sent) or nothing at all. "Shipped" has "In transit" under it. After delivery the customer is invited to write a review, if the server says they are allowed to. A cancelled order shows the word Cancelled and no line.
+- **Why:** a customer waiting on a parcel mostly wants one answer: where is it now? One short phrase and a filling line answer that faster than a list of statuses. Showing only the current words keeps it calm and small enough for a phone.
+- **How it stays current:** the Account page asks the server again every 30 seconds while it is open, so the line moves after the seller presses her buttons. The meter just displays the order's status. It never changes it.
+- **Trade-off:** "In transit" is a promise only the seller's button makes, because we have no courier tracking. It is shown the moment she marks the order as shipped.
+- **Later:** a note from the seller on the shipped step (for example the bus or courier), and a push or email when the stage changes.
+
 ## 10. Known gaps (honest list)
 
 - Real email sending (emails are printed in the backend console).

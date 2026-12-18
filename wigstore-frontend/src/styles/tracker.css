@@ -1,0 +1,56 @@
+/* the order progress meter: a thin line that fills as the order moves along */
+.tracker { margin: var(--space-3) 0 var(--space-2); }
+
+.tracker-track {
+  position: relative;
+  height: 2px;
+  background: var(--border);
+  margin: var(--space-2) 0;
+}
+.tracker-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--burgundy);
+  transition: width var(--dur-image) var(--ease-in-out);
+}
+.tracker-dot {
+  position: absolute;
+  top: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem 0 0 -0.375rem;      /* centre the circle on its position */
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  transition: background var(--dur-move) var(--ease-in-out), border-color var(--dur-move) var(--ease-in-out);
+}
+.tracker-dot[data-reached="true"] { background: var(--burgundy); border-color: var(--burgundy); }
+
+/* the only words on the meter: where it has got to */
+.tracker-label {
+  position: relative;
+  min-height: 2.6em;                     /* keeps the row from jumping when the words change */
+  font-size: var(--text-sm);
+}
+.tracker-label > span {
+  position: absolute;
+  top: 0;
+  width: 6.5rem;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: tracker-in var(--dur-enter) var(--ease-out) both;
+}
+.tracker-label > span.at-start { transform: none; text-align: left; }
+.tracker-label strong { display: block; font-weight: 500; color: var(--text); }
+.tracker-label small { display: block; color: var(--muted); font-size: inherit; }
+
+.tracker-cancelled { color: var(--muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.1em; }
+.tracker-review { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+
+@keyframes tracker-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tracker-fill, .tracker-dot { transition: none; }
+  .tracker-label > span { animation: none; }
+}
