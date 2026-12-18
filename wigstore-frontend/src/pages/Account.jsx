@@ -167,9 +167,14 @@ export default function Account() {
       <ChangePassword />
       {user.role === 'CUSTOMER' && (
         <DeleteAccount onDone={(deleteOn) => {
-          logout();
           const day = new Date(deleteOn).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-          navigate('/login', { state: { notice: `Your account is scheduled for deletion on ${day}. Log in again before then to keep it.` } });
+          // The login page shows this message. It travels in browser storage, because logging out makes
+          // this page redirect to /login by itself and a route message would be lost in that redirect.
+          try {
+            sessionStorage.setItem('la-notice', `Your account is scheduled for deletion on ${day}. Log in again before then to keep it.`);
+          } catch { /* ignore */ }
+          logout();
+          navigate('/login');
         }} />
       )}
       <button className="btn secondary" onClick={() => { logout(); navigate('/'); }}>Log out</button>

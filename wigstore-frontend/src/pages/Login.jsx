@@ -1,12 +1,18 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PasswordField from '../components/PasswordField';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const notice = useLocation().state?.notice;   // e.g. "your account is scheduled for deletion"
+  // a message left for this page, e.g. "your account is scheduled for deletion"
+  const [notice] = useState(() => {
+    try { return sessionStorage.getItem('la-notice') || ''; } catch { return ''; }
+  });
+  useEffect(() => {
+    try { sessionStorage.removeItem('la-notice'); } catch { /* ignore */ }
+  }, []);
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

@@ -1,6 +1,10 @@
 /* the order progress meter: a thin line that fills as the order moves along */
 .tracker { margin: var(--space-3) 0 var(--space-2); }
 
+/* an order card holds only this text block, so let it use the whole card width
+   (otherwise the card shrinks it to the width of its widest word and the line comes out short) */
+.line-body:has(> .tracker, > .tracker-cancelled) { flex: 1 1 auto; }
+
 .tracker-track {
   position: relative;
   height: 2px;
@@ -36,7 +40,7 @@
 .tracker-label > span {
   position: absolute;
   top: 0;
-  width: 6.5rem;
+  width: 5.5rem;
   text-align: center;
   transform: translateX(-50%);
   animation: tracker-in var(--dur-enter) var(--ease-out) both;

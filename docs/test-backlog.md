@@ -3,18 +3,24 @@
 Rule: finish building the system first, then run these. Tick a test when it passes; note the date and what you saw if it fails.
 Status key: [ ] not run, [x] passed, [!] failed (write what happened).
 
+## Where we are (updated 2026-12-18)
+**Passed by Mbaweme:** A3b, L1, M1, M5.
+**Screen part checked by Claude** (in a real browser against a pretend server, 38 checks, all passing): the sign-up rules in the browser, the login messages being shown, the unpaid order bar (logged in and guest), the progress meter at every stage, the delete account screens, and no sideways scrolling on 7 pages at 5 widths in light and dark. These still need you for the real server part.
+**Not run yet, in this order:** K1 and K3b (two buyers), A3e (duplicate phone), L5 and L6 (delete rules and the wipe), A4 (new login messages, after installing the login zip), M3 to M4 on the real server, E0a and E0b (kwacha rate), D1 to D5 (a full purchase), G1 and C1 (real phone), J1, B1 to B4, I2.
+**Bugs found while testing:** (1) deleting an account lost the "scheduled for deletion" message on the login page (fixed in wigstore-screen-fixes.zip); (2) the progress meter was only half the card width and cut off "Payment received" (fixed in the same zip).
+
 ## A. Accounts and roles
 - [ ] A1 Register a customer with a valid name, phone, email and 8+ character password. Expect: logged in, role CUSTOMER.
 - [ ] A2 Register with a 5-character password. Expect: clear error, no account.
 - [ ] A3 Register with an email already used. Expect: "An account with this email already exists".
-- [ ] A3b Register with an email missing the ending (user@gmail, no .com). Expect: refused, both by the browser and by the server (if you send it by hand).
-- [ ] A3c Register with a phone number like 12345 or letters. Expect: "Please enter a valid phone number". 097 1234567, +260 971 234 567 and 097-123-4567 are accepted.
+- [x] A3b Register with an email missing the ending (user@gmail, no .com). Expect: refused, both by the browser and by the server (if you send it by hand). (passed 2026-12-17 by Mbaweme: no .com, no @, and the 4-digit password were all refused)
+- [ ] A3c Register with a phone number like 12345 or letters. Expect: "Please enter a valid phone number". 097 1234567, +260 971 234 567 and 097-123-4567 are accepted. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] A3d Guest checkout and the "keep me updated" box also refuse an email without a dot ending.
 - [ ] A3e Register with a phone number already used by another account (also typed differently, like 0971234567 vs +260 97 1234567). Expect: "An account with this phone number already exists".
-- [ ] A3f Name with a number or symbol (John2, Mary_). Expect: "Your name can only have letters". Mary-Ann and O'Brien are accepted.
-- [ ] A3g Password of 7 characters and of 19 characters. Expect: both refused with "between 8 and 18"; 8 and 18 work. Same on Change password.
+- [ ] A3f Name with a number or symbol (John2, Mary_). Expect: "Your name can only have letters". Mary-Ann and O'Brien are accepted. [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] A3g Password of 7 characters and of 19 characters. Expect: both refused with "between 8 and 18"; 8 and 18 work. Same on Change password. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] A3h Settings: change your phone to one another account uses. Expect: "Another account already uses this phone number".
-- [ ] A4 Log in with an email that has no account. Expect: "No account exists with this email". Log in with a real email and a wrong password. Expect: "Wrong password. Please try again."
+- [ ] A4 Log in with an email that has no account. Expect: "No account exists with this email". Log in with a real email and a wrong password. Expect: "Wrong password. Please try again." [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] A5 Eye button on Log in, Create account and Change password: shows and hides the typing.
 - [ ] A6 Change password: wrong current password, too-short new password, same-as-old password, mismatched confirmation. Each should show its own error.
 - [ ] A7 Change password successfully, log out, log in with the new one; the old one must fail.
@@ -119,37 +125,37 @@ Status key: [ ] not run, [x] passed, [!] failed (write what happened).
 
 ## L. Deleting an account (customers)
 Tip: to test the 14 days quickly, run the backend with the environment variable APP_ACCOUNT_DELETION_DAYS set to 0, or back-date the request in MySQL (see the note under L6).
-- [ ] L1 Account page, Delete account: shows the 14 day explanation and asks for the password. A wrong password is refused ("Your password is wrong") and nothing changes.
-- [ ] L2 Right password: you are logged out and the Log in page says the account is scheduled for deletion, with the date.
-- [ ] L3 Log in again before the date: the Account page says "Welcome back, your deletion has been cancelled", and your orders, cart and wish list are all still there.
+- [x] L1 Account page, Delete account: shows the 14 day explanation and asks for the password. A wrong password is refused ("Your password is wrong") and nothing changes. (passed 2026-12-17 by Mbaweme: a wrong password was refused)
+- [ ] L2 Right password: you are logged out and the Log in page says the account is scheduled for deletion, with the date. [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] L3 Log in again before the date: the Account page says "Welcome back, your deletion has been cancelled", and your orders, cart and wish list are all still there. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] L4 After a delete request, a second device or browser that was still logged in is signed out on its next action.
 - [ ] L5 A customer with an order that is Pending, Paid or Shipped cannot delete ("You still have an order in progress"). After it is delivered or cancelled, deleting works.
 - [ ] L6 Wipe after the grace period: request a deletion, then in MySQL run UPDATE users SET deletion_requested_at = NOW() - INTERVAL 15 DAY WHERE email='...'; wait for the hourly job (it also runs 1 minute after the backend starts). Expect: name "Deleted account", email deleted-<id>@deleted.invalid, phone deleted-<id>, cart and wish list empty, no row in subscribers, their review (if any) now says "Former customer", old orders and receipts still open for the seller.
 - [ ] L7 The old email and phone number can now be used to create a new account.
 - [ ] L8 Logging in with the old email and password after the wipe fails with "Wrong email or password".
-- [ ] L9 A seller or master account has no Delete button; calling the endpoint by hand is refused.
+- [ ] L9 A seller or master account has no Delete button; calling the endpoint by hand is refused. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] L10 The Activity tab shows "asked to be deleted" and "was wiped" lines (account number only, no names).
 
 ## M. Unpaid orders: pay later or cancel
-- [ ] M1 Checkout, then leave the payment page (press Back or open the Shop). Expect: an "You have an unpaid order" bar at the top of every page, with Pay now and Cancel order.
-- [ ] M2 Pay now takes you back to the payment page for the same order and amount (and does not make a second order).
-- [ ] M3 Cancel order asks "Cancel this order?"; Keep it closes the question; Yes, cancel removes the bar, sets the order to Cancelled in Account, and puts the wig stock back (check the stock in the Seller tab).
-- [ ] M4 Same flow as a guest (not logged in): bar shows, Pay now works, Cancel works. A wrong token cannot cancel (call the guest cancel address by hand).
-- [ ] M5 After you start an Airtel or bank payment (waiting for the seller), Cancel order is refused with "Your payment is already with the shop. Please contact the shop".
+- [x] M1 Checkout, then leave the payment page (press Back or open the Shop). Expect: an "You have an unpaid order" bar at the top of every page, with Pay now and Cancel order. (passed 2026-12-17 by Mbaweme: the unpaid order bar shows)
+- [ ] M2 Pay now takes you back to the payment page for the same order and amount (and does not make a second order). [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] M3 Cancel order asks "Cancel this order?"; Keep it closes the question; Yes, cancel removes the bar, sets the order to Cancelled in Account, and puts the wig stock back (check the stock in the Seller tab). [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] M4 Same flow as a guest (not logged in): bar shows, Pay now works, Cancel works. A wrong token cannot cancel (call the guest cancel address by hand). [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [x] M5 After you start an Airtel or bank payment (waiting for the seller), Cancel order is refused with "Your payment is already with the shop. Please contact the shop". (passed 2026-12-17 by Mbaweme as the seller account: refused with "payment is already with the shop")
 - [ ] M6 After the seller confirms the payment, the bar disappears by itself.
 - [ ] M7 Two unpaid orders: cancelling one shows the other.
 - [ ] M8 Deleting an account (L5) is possible after the unpaid order is cancelled.
-- [ ] M9 The bar fits at phone width and the buttons follow the plain-text style.
+- [ ] M9 The bar fits at phone width and the buttons follow the plain-text style. [screen part checked by Claude 2026-12-18; the server part still needs you]
 
 ## N. Order progress meter (Account page)
-- [ ] N1 An order that is waiting with no payment started: the line is nearly empty and has no words.
-- [ ] N2 Start an Airtel or bank payment: the line says "Processing payment".
-- [ ] N3 The seller presses Confirm payment received: the line fills to the first dot and says only "Payment received".
-- [ ] N4 The seller presses Mark as shipped: the line fills to the second dot and says "Shipped" with "In transit" under it.
-- [ ] N5 The seller presses Mark as delivered: the line fills to the last dot and says "Delivered", then "How was it? Write a review" appears (only if you are allowed to review).
-- [ ] N6 A cancelled order shows "Cancelled" and no line.
+- [ ] N1 An order that is waiting with no payment started: the line is nearly empty and has no words. [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] N2 Start an Airtel or bank payment: the line says "Processing payment". [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] N3 The seller presses Confirm payment received: the line fills to the first dot and says only "Payment received". [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] N4 The seller presses Mark as shipped: the line fills to the second dot and says "Shipped" with "In transit" under it. [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] N5 The seller presses Mark as delivered: the line fills to the last dot and says "Delivered", then "How was it? Write a review" appears (only if you are allowed to review). [screen part checked by Claude 2026-12-18; the server part still needs you]
+- [ ] N6 A cancelled order shows "Cancelled" and no line. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] N7 Leave the Account page open while the seller changes the status: within about 30 seconds the line moves by itself.
-- [ ] N8 Check on a phone (narrow screen), in light and dark mode: no words cut off at the edges, no sideways scrolling.
+- [ ] N8 Check on a phone (narrow screen), in light and dark mode: no words cut off at the edges, no sideways scrolling. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] N9 After you write the review, the "Write a review" prompt no longer shows for that order.
 
 ## Add new tests here as features are built
