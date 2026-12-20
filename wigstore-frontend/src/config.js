@@ -3,7 +3,7 @@ export const STORE_NAME = 'LACE ATELIER';
 export const CONTACT = {
   email: 'hello@example.com',
   instagram: 'https://instagram.com/your_handle',
-  tiktok: 'https://tiktok.com/@your_handle',
+  tiktok: 'https://www.tiktok.com/@lace_atelier0',
 };
 
 // Length groups. Change the numbers here and the whole shop follows.
@@ -15,7 +15,7 @@ export const LENGTH_TIERS = [
 ];
 
 // WhatsApp number in international format without + or spaces, e.g. 260971234567
-export const WHATSAPP_NUMBER = '260000000000';
+export const WHATSAPP_NUMBER = '260770794388';
 
 export const PAY_METHODS = [
   { value: 'AIRTEL_MONEY',  label: 'Airtel Money',  ready: true },
