@@ -158,4 +158,28 @@ Tip: to test the 14 days quickly, run the backend with the environment variable 
 - [ ] N8 Check on a phone (narrow screen), in light and dark mode: no words cut off at the edges, no sideways scrolling. [screen part checked by Claude 2026-12-18; the server part still needs you]
 - [ ] N9 After you write the review, the "Write a review" prompt no longer shows for that order.
 
+## O. "Funny customer" tests (added 2026-12-20)
+
+Claude ran these on the screens with a pretend server (no need to repeat): garbage in saved cart/wishlist/token/pendingOrder; server crashes, dropped connections, HTML or broken JSON instead of data, empty replies, null data, 4 s slow replies on 16 pages as guest and as user; scripts/SQL/emoji/20,000-character text in sign-up, login and checkout; triple-clicking submit; double-clicking Login (one request); script text inside a review shown as plain text; customer opening /seller; absurd cart quantity; blocked account sent to login.
+Claude also fuzzed the email/phone/name rules (very long strings run in under 10 ms, no slowdown attack).
+
+Found and fixed (zip `wigstore-hostile-fixes.zip`):
+- Negative or overflowing quantity in an order could ADD stock and give a negative total. Now 1 to 1000 per wig, sums checked.
+- Double-clicking Pay made several waiting payments for one order. Now the existing one is reused.
+- The seller could confirm a payment on a cancelled order (order flipped back to PAID with stock already returned). Now refused.
+- A received payment could be marked failed. Now refused.
+- No limits on price, name, description, address, notes, length, density, stock. Now limited.
+- Phone "+0971234567" slipped past the unique-phone check. Now refused.
+- A broken server reply or damaged cart in the browser could blank the whole page. Now handled, with a "Something went wrong" page as the last safety net.
+
+You still need to test on the real server (after installing the zip):
+- [ ] O1 Real order with quantity 0, -3 and 5000 (use the browser dev tools or Postman): all refused, stock unchanged.
+- [ ] O2 Press "Pay" twice quickly on /pay: only one payment shows in Seller > Waiting.
+- [ ] O3 Cancel an order that has a waiting payment (as seller), then try Confirm payment: refused.
+- [ ] O4 Create a wig with price 0, price -5, 1000000, empty name, stock -1: each refused with a clear message.
+- [ ] O5 Register with phone +0971234567 when 0971234567 exists: refused.
+- [ ] O6 Upload a .txt or .exe renamed to .jpg and a 6 MB image as seller: refused.
+- [ ] O7 Open /seller and /account in two tabs, log out in one, press a button in the other: no crash.
+- [ ] O8 Stop the backend while the shop is open and click around: friendly errors, no blank page.
+
 ## Add new tests here as features are built

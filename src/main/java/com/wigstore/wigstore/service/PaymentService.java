@@ -74,6 +74,19 @@ public class PaymentService {
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new IllegalArgumentException("This order cannot be paid");
         }
+        if (method == null || currency == null) {
+            throw new IllegalArgumentException("Choose a payment method and currency");
+        }
+        if (payerPhone != null && payerPhone.length() > 20) {
+            throw new IllegalArgumentException("Enter a valid phone number");
+        }
+        // double-click or refresh: hand back the payment that is already waiting, never a second one
+        for (Payment existing : paymentRepository.findByOrderId(orderId)) {
+            if (existing.getStatus() == PaymentStatus.PENDING && existing.getMethod() == method
+                    && existing.getCurrencyPaid() == currency) {
+                return existing;
+            }
+        }
         PaymentProvider provider = providers.get(method);
         if (provider == null) {
             throw new IllegalArgumentException("This payment method is not available yet");
@@ -114,6 +127,9 @@ public class PaymentService {
         if (payment.getStatus() == PaymentStatus.COMPLETED) {
             return payment;   // confirming twice changes nothing
         }
+        if (payment.getOrder().getStatus() != OrderStatus.PENDING) {
+            throw new IllegalStateException("This order is no longer waiting for payment (it may be cancelled).");
+        }
         markCompleted(payment);
         return paymentRepository.save(payment);
     }
@@ -122,6 +138,9 @@ public class PaymentService {
     public Payment markFailed(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
+        if (payment.getStatus() == PaymentStatus.COMPLETED) {
+            throw new IllegalStateException("This payment was already received and cannot be marked as failed.");
+        }
         payment.setStatus(PaymentStatus.FAILED);
         systemLog.record(LogLevel.WARNING, "Payments",
                 "Payment " + paymentId + " was marked as failed by the seller or master.");

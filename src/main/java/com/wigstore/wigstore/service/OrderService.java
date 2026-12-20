@@ -128,6 +128,15 @@ public class OrderService {
         return order;
     }
 
+    private static final int MAX_PER_LINE = 1000;
+
+    private static String limit(String value, int max, String what) {
+        if (value != null && value.length() > max) {
+            throw new IllegalArgumentException(what + " is too long (max " + max + " characters).");
+        }
+        return value;
+    }
+
     private Order fillAndSave(Order order, List<OrderLineRequest> lines,
                               String deliveryAddress, String city, String deliveryNotes) {
         if (lines == null || lines.isEmpty()) {
@@ -136,15 +145,19 @@ public class OrderService {
         // the same wig listed twice becomes one line
         Map<Long, Integer> quantities = new TreeMap<>();
         for (OrderLineRequest line : lines) {
-            if (line.wigId() == null || line.quantity() < 1) {
+            if (line == null || line.wigId() == null || line.quantity() < 1 || line.quantity() > MAX_PER_LINE) {
                 throw new IllegalArgumentException("Invalid item in your order");
             }
-            quantities.merge(line.wigId(), line.quantity(), Integer::sum);
+            // the sum is capped too, so two huge lines can never wrap around into a negative number
+            int sum = quantities.merge(line.wigId(), line.quantity(), Integer::sum);
+            if (sum > MAX_PER_LINE || sum < 1) {
+                throw new IllegalArgumentException("Invalid item in your order");
+            }
         }
 
-        order.setDeliveryAddress(deliveryAddress);
-        order.setCity(city);
-        order.setDeliveryNotes(deliveryNotes);
+        order.setDeliveryAddress(limit(deliveryAddress, 300, "The address"));
+        order.setCity(limit(city, 100, "The city"));
+        order.setDeliveryNotes(limit(deliveryNotes, 500, "The delivery notes"));
 
         BigDecimal total = BigDecimal.ZERO;
         for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {

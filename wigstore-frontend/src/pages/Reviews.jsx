@@ -5,6 +5,7 @@ import ReviewForm from '../components/ReviewForm';
 import Button from '../components/Button';
 import '../styles/payment.css';
 import '../styles/reviews.css';
+import Loader from '../components/Loader';
 
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -47,7 +48,7 @@ export default function Reviews() {
         )}
       </div>
 
-      {reviews === null && <p>Loading…</p>}
+      {reviews === null && <Loader />}
       {reviews?.length === 0 && (
         <div className="review-empty">
           <p>No reviews yet.</p>

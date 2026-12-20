@@ -8,6 +8,8 @@ import com.wigstore.wigstore.service.rate.RateProvider;
 import com.wigstore.wigstore.service.rate.RateUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -16,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 // The chalkboard. Everyone reads the rate from here. When the writing is older than 10 minutes
 // the clerk (RateProvider) walks to the bank and the board is rewritten. If the bank is closed,
@@ -40,10 +43,12 @@ public class ExchangeRateService {
     private final RateProvider provider;
     private final SystemLogService systemLog;
 
-    private Snapshot snapshot;              // the chalkboard
-    private Instant lastAttempt;            // when the clerk last walked to the bank
-    private boolean lastAttemptFailed;
-    private String lastError;
+    // volatile: shop pages read these without waiting in line behind a slow trip to the bank
+    private volatile Snapshot snapshot;              // the chalkboard
+    private volatile Instant lastAttempt;            // when the clerk last walked to the bank
+    private volatile boolean lastAttemptFailed;
+    private volatile String lastError;
+    private final AtomicBoolean refreshing = new AtomicBoolean(false);
 
     public ExchangeRateService(ExchangeRateRepository rateRepository, RateProvider provider,
                                SystemLogService systemLog) {
@@ -55,7 +60,54 @@ public class ExchangeRateService {
     // ---------- reading ----------
 
     // the current rate; fresh=true asks for a new visit to the bank (allowed at most every 30 seconds)
-    public synchronized Snapshot current(boolean fresh) {
+    // Customers never wait for the bank: if the board has a number, even an old one, they get it at
+    // once and a background clerk updates it. Only a payment (fresh=true) or an empty board waits.
+    public Snapshot current(boolean fresh) {
+        if (!fresh) {
+            Snapshot s = snapshot;
+            if (s != null) {
+                if (isStale()) {
+                    refreshInBackground();
+                }
+                return s;
+            }
+        }
+        return currentBlocking(fresh);
+    }
+
+    private boolean isStale() {
+        Instant last = lastAttempt;
+        return last == null || Duration.between(last, Instant.now())
+                .compareTo(lastAttemptFailed ? RETRY_AFTER_FAILURE : FRESH_FOR) >= 0;
+    }
+
+    // one helper thread at a time walks to the bank; everyone else carries on
+    private void refreshInBackground() {
+        if (!refreshing.compareAndSet(false, true)) {
+            return;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                synchronized (this) {
+                    if (isStale()) {
+                        refresh();
+                    }
+                }
+            } finally {
+                refreshing.set(false);
+            }
+        }, "rate-refresh");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    // warm the board as soon as the app has started, so the first visitor never waits
+    @EventListener(ApplicationReadyEvent.class)
+    public void warmUp() {
+        refreshInBackground();
+    }
+
+    private synchronized Snapshot currentBlocking(boolean fresh) {
         Instant now = Instant.now();
         boolean tooOld = snapshot == null || lastAttempt == null
                 || Duration.between(lastAttempt, now).compareTo(lastAttemptFailed ? RETRY_AFTER_FAILURE : FRESH_FOR) >= 0;

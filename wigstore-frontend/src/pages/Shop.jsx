@@ -7,6 +7,7 @@ import { flyAlongArc, pulse } from '../utils/motion';
 import Filters, { EMPTY_FILTERS } from '../components/Filters';
 import Carousel from '../components/Carousel';
 import Icon from '../components/Icon';
+import Loader, { SkeletonCarousel } from '../components/Loader';
 
 function toQuery(filters, tier, currency) {
   const params = new URLSearchParams({ currency });
@@ -66,7 +67,12 @@ export default function Shop() {
         <Filters onApply={setFilters} />
       </div>
 
-      {status === 'loading' && wigs.length === 0 && <p>Loading…</p>}
+      {status === 'loading' && wigs.length === 0 && (
+        <>
+          <SkeletonCarousel />
+          <Loader label="Loading the collection" />
+        </>
+      )}
       {status === 'error' && <p className="error" role="alert">{error}</p>}
       {status === 'ready' && wigs.length === 0 && <p>No wigs match those filters.</p>}
 

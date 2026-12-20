@@ -23,12 +23,14 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   const res = await fetch(`${BASE}${path}`, { method, headers, body: payload });
   if (res.status === 204) return null;
 
-  const data = await res.json().catch(() => null);
-  if (res.status === 403 && data?.blocked) {
+  const data = await res.json().catch(() => undefined);   // undefined = the reply was not JSON at all
+  if (res.status === 403 && data?.blocked && token) {
     // this account was blocked (or removed): forget the login and go to the sign-in page
     tokenStore.clear();
     window.location.assign('/login');
   }
   if (!res.ok) throw new Error(data?.error ?? `Request failed (${res.status})`);
+  // a 200 that is not JSON (a hosting error page, a broken proxy) must not be handed to the screens
+  if (data === undefined) throw new Error('The server sent a reply we could not read. Please try again.');
   return data;
 }

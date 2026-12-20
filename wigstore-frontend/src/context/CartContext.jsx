@@ -2,8 +2,20 @@ import { createContext, useContext, useEffect, useState } from 'react';
 
 const CartContext = createContext(null);
 
+// the browser's storage can hold anything (an old version, a hand edit), so check every item
 function load(key) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? []; } catch { return []; }
+  try {
+    const raw = JSON.parse(localStorage.getItem(key));
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((i) => i && typeof i === 'object' && Number.isInteger(i.wigId))
+      .slice(0, 100)
+      .map((i) => ({
+        ...i,
+        priceUsd: Number.isFinite(Number(i.priceUsd)) ? Number(i.priceUsd) : 0,
+        quantity: Math.max(1, Math.min(Math.floor(Number(i.quantity)) || 1, 99)),
+      }));
+  } catch { return []; }
 }
 function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }

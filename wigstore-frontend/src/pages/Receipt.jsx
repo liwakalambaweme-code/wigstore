@@ -5,6 +5,7 @@ import { getReceipt } from '../api/orders';
 import { useAuth } from '../context/AuthContext';
 import { formatMoney } from '../utils/money';
 import '../styles/receipt.css';
+import Loader from '../components/Loader';
 
 export const METHOD_LABEL = {
   AIRTEL_MONEY: 'Airtel Money', MTN_MONEY: 'MTN Money',
@@ -51,7 +52,7 @@ export default function Receipt() {
     } catch { /* not critical */ }
   }
 
-  if (state === 'loading') return <section className="receipt-page"><p>Loading your receipt…</p></section>;
+  if (state === 'loading') return <section className="receipt-page"><Loader label="Loading your receipt" /></section>;
 
   if (state !== 'ready') {
     return (

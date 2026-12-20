@@ -1,0 +1,17 @@
+.loader { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3) 0; color: var(--muted); font-size: var(--text-sm); }
+.spinner {
+  width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--burgundy, currentColor);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* plain empty containers with an outline and a soft shadow, same size as the real photos */
+.skeleton-row { cursor: default; overflow: hidden; }
+.skeleton-slide {
+  background: var(--bg); border: 1px solid var(--border); cursor: default;
+  box-shadow: 0 0.5rem 1.25rem -0.5rem var(--lift);
+}
+.skeleton-slide::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }

@@ -38,6 +38,10 @@ public final class InputRules {
             throw new IllegalArgumentException(
                     "Please enter a valid phone number, like 097 1234567");
         }
+        if (clean.startsWith("+0")) {   // "+0971234567" would dodge the unique-phone check
+            throw new IllegalArgumentException(
+                    "Please enter a valid phone number, like 097 1234567");
+        }
         if (clean.startsWith("+260")) {
             clean = "0" + clean.substring(4);
         } else if (clean.startsWith("260") && clean.length() == 12) {

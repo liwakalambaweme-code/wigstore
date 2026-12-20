@@ -4,6 +4,7 @@ import Button from '../components/Button';
 import { when } from './Receipt';
 import '../styles/payment.css';
 import '../styles/seller.css';
+import Loader from '../components/Loader';
 
 // A review the seller can hide (it disappears from the public page) or show again. Nothing is ever deleted.
 function ReviewRow({ review, onChanged }) {
@@ -44,7 +45,7 @@ export default function SellerReviews() {
   useEffect(load, [load]);
 
   if (failed) return <p>Error: could not load reviews. <button className="link" onClick={load}>Try again</button></p>;
-  if (!reviews) return <p>Loading…</p>;
+  if (!reviews) return <Loader />;
   if (reviews.length === 0) return <p>No reviews yet. Customers can write one after a paid purchase.</p>;
   return (
     <ul className="orders">

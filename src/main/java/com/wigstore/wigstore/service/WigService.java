@@ -126,6 +126,23 @@ public Wig createWig(Wig wig, User seller) {
         if (wig.getPriceUsd() == null || wig.getPriceUsd().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Price must be greater than zero");
         }
+        if (wig.getPriceUsd().compareTo(new BigDecimal("100000")) > 0
+                || wig.getPriceUsd().scale() > 2) {
+            throw new IllegalArgumentException("Price must be under 100,000 with at most 2 decimals");
+        }
+        if (wig.getName() == null || wig.getName().isBlank() || wig.getName().length() > 120) {
+            throw new IllegalArgumentException("Name is required (max 120 characters)");
+        }
+        if (wig.getDescription() != null && wig.getDescription().length() > 2000) {
+            throw new IllegalArgumentException("Description is too long (max 2000 characters)");
+        }
+        if (wig.getLengthInches() < 1 || wig.getLengthInches() > 60
+                || wig.getDensityPercent() < 1 || wig.getDensityPercent() > 400) {
+            throw new IllegalArgumentException("Length or density is out of range");
+        }
+        if (wig.getStockQuantity() > 100000) {
+            throw new IllegalArgumentException("Stock is too large");
+        }
         if (wig.getStockQuantity() < 0) {
             throw new IllegalArgumentException("Stock cannot be negative");
         }
